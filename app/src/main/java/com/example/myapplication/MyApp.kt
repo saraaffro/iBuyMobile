@@ -133,14 +133,11 @@ fun MyApp(viewModel: MainViewModel){
                     onMyProductsClick = { viewModel.goTo("USER_PRODUCTS") }
                 )
                 "EDIT_PROFILE" -> ModifyProfileScreen(
-                    onBackProfileClick = { viewModel.goTo("PROFILE") },
-                    onBackSellingClick = { viewModel.goTo("SELL") },
-                    onBackPurchaseClick = { viewModel.goTo("PRODUCT_DETAIL") }
+                    onBackClick = { viewModel.goBack() }
                 )
                 "PRODUCT_DETAIL" -> ProductDetailScreen(
-                    onBackHomeClick = { viewModel.goTo("HOME") },
-                    onPurchaseClick = { viewModel.goTo("PURCHASE") },
-                    onBackMyProductsClick = { viewModel.goTo("USER_PRODUCTS") }
+                    onBackClick = { viewModel.goBack() },
+                    onPurchaseClick = { viewModel.goTo("PURCHASE") }
                 )
                 "SELL_COMPLETED" -> SellCompletedScreen (
                     onBackSellingClick = { viewModel.goTo("SELL") },
