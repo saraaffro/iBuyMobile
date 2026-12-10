@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.data.remote.CategoryRemoteDataSource
 import com.example.myapplication.data.remote.ListingRemoteDataSource
+import com.example.myapplication.data.remote.PurchaseRemoteDataSource
+import com.example.myapplication.data.remote.TermsRemoteDataSource
 import com.example.myapplication.data.remote.UpdateProfileRequest
 import com.example.myapplication.data.remote.UserRemoteDataSource
 import kotlinx.coroutines.launch
@@ -21,6 +23,8 @@ fun TestNetworkScreen() {
     val userRemote = remember { UserRemoteDataSource() }
     val categoryRemote = remember { CategoryRemoteDataSource() }
     val listingRemote = remember { ListingRemoteDataSource() }
+    val purchaseRemote = remember { PurchaseRemoteDataSource() }
+    val termsRemote = remember { TermsRemoteDataSource() }
 
     var currentSid by remember { mutableStateOf("") }
 
@@ -86,6 +90,23 @@ fun TestNetworkScreen() {
             }
         }) {
             Text(text = "Leggi vetrina (GET /listings)")
+        }
+
+        Button(onClick = {
+            scope.launch {
+                purchaseRemote.getMySales(sessionId = currentSid)
+            }
+        }) {
+            Text("Leggi le mie vendite (GET /purchases/sales)")
+        }
+
+        Button(onClick = {
+            scope.launch {
+                termsRemote.getBuyerTerms(sessionId = currentSid, lang = "IT")
+                termsRemote.getSellerTerms(sessionId = currentSid, lang = "IT")
+            }
+        }) {
+            Text("Leggi condizioni (GET /terms)")
         }
     }
 }
