@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.data.remote.CategoryRemoteDataSource
+import com.example.myapplication.data.remote.ListingRemoteDataSource
 import com.example.myapplication.data.remote.UpdateProfileRequest
 import com.example.myapplication.data.remote.UserRemoteDataSource
 import kotlinx.coroutines.launch
@@ -17,6 +19,8 @@ import kotlinx.coroutines.launch
 fun TestNetworkScreen() {
     val scope = rememberCoroutineScope()
     val userRemote = remember { UserRemoteDataSource() }
+    val categoryRemote = remember { CategoryRemoteDataSource() }
+    val listingRemote = remember { ListingRemoteDataSource() }
 
     var currentSid by remember { mutableStateOf("") }
 
@@ -61,6 +65,27 @@ fun TestNetworkScreen() {
             }
         }) {
             Text(text = "Leggi utente 2 (GET /users/2)")
+        }
+
+        Button(onClick = {
+            scope.launch {
+                categoryRemote.getCategories(sessionId = currentSid, lang = "IT")
+            }
+        }) {
+            Text("Leggi categorie (GET /categories)")
+        }
+
+        Button(onClick = {
+            scope.launch {
+                val page = listingRemote.getListings(sessionId = currentSid)
+                // se ci sono prodotti scarico subito il dettaglio del primo ID
+                val firstId = page?.results?.firstOrNull()
+                if (firstId != null) {
+                    listingRemote.getListingById(sessionId = currentSid, listingId = firstId)
+                }
+            }
+        }) {
+            Text(text = "Leggi vetrina (GET /listings)")
         }
     }
 }

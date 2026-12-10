@@ -17,7 +17,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            TestNetworkScreen()
+            /*
             MyApp(viewModel = MainViewModel())
+
+             */
         }
     }
 }
