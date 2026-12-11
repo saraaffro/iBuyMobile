@@ -61,7 +61,7 @@ class PurchaseRemoteDataSource {
         }
     }
 
-    // 3. GET /purchases/{listingId}
+    // GET /purchases/{listingId}
     suspend fun getPurchaseReceipt(sessionId: String, listingId: Int): Purchase? {
         val url = "${ApiClient.BASE_URL}/purchases/$listingId"
         Log.d("PURCHASEREMOTEDATASOURCE", "GET $url")

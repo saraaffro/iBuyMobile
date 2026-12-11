@@ -48,11 +48,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.ViewModel
-import com.example.myapplication.model.Product
+
 import com.example.myapplication.ui.theme.IBuyColors
-import com.example.myapplication.ui.theme.IBuyColors.Surface
-import com.example.myapplication.view.ProductScreen
+
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)

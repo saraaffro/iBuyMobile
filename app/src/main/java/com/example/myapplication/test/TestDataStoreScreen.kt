@@ -1,4 +1,4 @@
-package com.example.myapplication
+package com.example.myapplication.test
 
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
@@ -13,19 +13,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.example.myapplication.data.local.AppDatabase
-import com.example.myapplication.data.local.UserEntity
-import com.example.myapplication.data.local.UserLocalDataSource
+import com.example.myapplication.data.local.SessionLocalDataSource
+import com.example.myapplication.data.local.sessionDataStore
 import kotlinx.coroutines.launch
 
 @Composable
-fun TestRoomScreen() {
+fun TestDataStoreScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val userLocalDataSource = remember {
-        val db = AppDatabase.create(context)
-        UserLocalDataSource(db.userDao())
+    val sessionLocalDataSource = remember {
+        SessionLocalDataSource(context.applicationContext.sessionDataStore)
     }
 
     Column(
@@ -35,27 +33,25 @@ fun TestRoomScreen() {
     ) {
         Button(onClick = {
             scope.launch {
-                Log.d("TestRoom", "Click su Salva utente")
-                val mockUser = UserEntity(
-                    id = 12345,
-                    firstName = "Giulia",
-                    lastName = "Bianchi",
-                    phoneNumber = "+39 333 1234567"
+                Log.d("TestDataStore", "Click su Salva")
+                sessionLocalDataSource.saveSession(
+                    userId = 12345,
+                    sessionId = "sid-di-prova-999"
                 )
-                userLocalDataSource.saveUser(mockUser)
             }
         }) {
-            Text(text = "Salva utente nel DB")
+            Text(text = "Salva sessione di prova")
         }
 
         Button(onClick = {
             scope.launch {
-                Log.d("TestRoom", "Click su Leggi utente")
-                val result = userLocalDataSource.getUser(12345)
-                Log.d("TestRoom", "Risultato letto in TestRoomScreen: $result")
+                Log.d("TestDataStore", "Click su Leggi")
+                val uid = sessionLocalDataSource.getUserId()
+                val sid = sessionLocalDataSource.getSessionId()
+                Log.d("TestDataStore", "Risultato letto -> userId=$uid, sessionId=$sid")
             }
         }) {
-            Text(text = "Leggi utente dal DB")
+            Text(text = "Leggi sessione salvata")
         }
     }
 }
