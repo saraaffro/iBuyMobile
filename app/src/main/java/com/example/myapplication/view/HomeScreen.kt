@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,19 +49,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.myapplication.data.local.ListingEntity
 
 import com.example.myapplication.ui.theme.IBuyColors
+import com.example.myapplication.view.ProductCard
+import com.example.myapplication.view.fakeListings
 
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-fun HomeScreen(onProductClick: () -> Unit) {
+fun HomeScreen(onProductClick: (ListingEntity) -> Unit) {
     var showFilters by remember { mutableStateOf(false) }
-    val mockProducts = listOf(
-        "Lampada in ceramica" to "68,00 €",
-        "Borsa vintage" to "45,00 €",
-        "Set da tè" to "32,00 €"
-    )
+
 
     Column(
         modifier = Modifier
@@ -108,17 +108,19 @@ fun HomeScreen(onProductClick: () -> Unit) {
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Text(
-            text = "${mockProducts.size} prodotti disponibili",
-            fontSize = 12.sp,
-            color = IBuyColors.TextSecondary
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(mockProducts) { (title, price) ->
-                ProductCard(title = title, price = price, onClick = onProductClick)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(
+                items = fakeListings,
+                key = { it.id }
+            ) { product ->
+                ProductCard(
+                    product = product,
+                    onProductClick = { onProductClick(product) }
+                )
             }
         }
     }
@@ -232,53 +234,7 @@ fun HomeScreen(onProductClick: () -> Unit) {
     }
 }
 
-@Composable
-fun ProductCard(title: String, price: String, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = IBuyColors.Surface,
-        border = BorderStroke(1.dp, IBuyColors.Border)
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Segnaposto immagine prodotto
-            Box(
-                modifier = Modifier
-                    .size(90.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(IBuyColors.SageLight),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Image, contentDescription = null, tint = IBuyColors.SageDark)
-            }
 
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(
-                modifier = Modifier.height(90.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = IBuyColors.TextPrimary
-                )
-                Text(
-                    text = price,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = IBuyColors.SageDark
-                )
-            }
-        }
-    }
-}
 @Composable
 private fun FilterDropdown(
     label: String,

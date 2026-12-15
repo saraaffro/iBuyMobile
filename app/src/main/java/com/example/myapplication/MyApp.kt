@@ -151,7 +151,9 @@ fun MyApp(mainViewModel: MainViewModel){
                 ) {
                     when (page) {
                         "HOME" -> HomeScreen(
-                            onProductClick = { mainViewModel.goTo("PRODUCT_DETAIL") }
+                            onProductClick = { product ->
+                                mainViewModel.openProductDetail(product)
+                            }
                         )
                         "SELL" -> SellScreen(
                             onSellingClick = { mainViewModel.goTo("SELL_COMPLETED") }
@@ -163,10 +165,16 @@ fun MyApp(mainViewModel: MainViewModel){
                         "EDIT_PROFILE" -> ModifyProfileScreen(
                             onBackClick = { mainViewModel.goBack() }
                         )
-                        "PRODUCT_DETAIL" -> ProductDetailScreen(
-                            onBackClick = { mainViewModel.goBack() },
-                            onPurchaseClick = { mainViewModel.goTo("PURCHASE") }
-                        )
+                        "PRODUCT_DETAIL" -> {
+                            val product = mainViewModel.selectedProduct
+                            if (product != null) {
+                                ProductDetailScreen(
+                                    product = product,
+                                    onBackClick = { mainViewModel.goBack() }
+                                )
+                            }
+                        }
+
                         "SELL_COMPLETED" -> SellCompletedScreen (
                             onBackSellingClick = { mainViewModel.goTo("SELL") },
                             onEditClick = { mainViewModel.goTo("EDIT_PROFILE") }

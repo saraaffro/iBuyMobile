@@ -1,8 +1,9 @@
-package com.example.myapplication
+package com.example.myapplication.view
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,7 +19,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -31,13 +35,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.myapplication.data.local.ListingEntity
 import com.example.myapplication.ui.theme.IBuyColors
+import com.example.myapplication.view.PickupMap
+import java.util.Locale
 
 @Composable
 fun ProductDetailScreen(
+    product: ListingEntity,
     onBackClick: () -> Unit,
-    onPurchaseClick: () -> Unit
+    onBuyClick: () -> Unit = {}
 ) {
+    val isPickup = product.deliveryMethod.equals("pickup", ignoreCase = true)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -45,80 +55,102 @@ fun ProductDetailScreen(
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        Text(
-            text = "< Torna alla vetrina",
-            color = IBuyColors.SageDark,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier
-                .clickable(onClick = onBackClick)
-                .padding(vertical = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Immagine prodotto
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(240.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(IBuyColors.SageLight),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Default.Image,
-                contentDescription = null,
-                tint = IBuyColors.SageDark,
-                modifier = Modifier.size(48.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text("Lampada in ceramica", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = IBuyColors.TextPrimary)
-        Spacer(modifier = Modifier.height(4.dp))
-        Text("68,00 €", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = IBuyColors.SageDark)
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Venditore
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(IBuyColors.SageLight),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("MR", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = IBuyColors.SageDark)
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Venduto da Marta Rossi", fontSize = 14.sp, color = IBuyColors.TextSecondary)
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Card Descrizione
+        // TOP BAR
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(50),
             color = IBuyColors.Surface,
-            border = BorderStroke(1.dp, IBuyColors.Border)
+            border = BorderStroke(1.dp, IBuyColors.Border),
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .clickable(onClick = onBackClick)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text("Descrizione", fontWeight = FontWeight.SemiBold, color = IBuyColors.TextPrimary)
-                Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Indietro",
+                    tint = IBuyColors.SageDark,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    "Lampada artigianale color salvia, in ottime condizioni.",
-                    color = IBuyColors.TextSecondary,
-                    fontSize = 14.sp
+                    text = "Indietro",
+                    color = IBuyColors.SageDark,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // Card Consegna + Mappa luogo consegna
+        // IMMAGINE
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = IBuyColors.SageLight,
+            border = BorderStroke(1.dp, IBuyColors.Border)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(IBuyColors.Surface.copy(alpha = 0.7f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Image,
+                        contentDescription = product.title,
+                        tint = IBuyColors.SageDark,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // INTESTAZIONE PRODOTTO
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = IBuyColors.SageLight
+        ) {
+            Text(
+                text = product.category.uppercase(),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = IBuyColors.SageDark,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = product.title,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = IBuyColors.TextPrimary,
+            lineHeight = 30.sp
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = String.format(Locale.ITALY, "€ %.2f", product.price),
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = IBuyColors.SageDark
+        )
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        // DESCRIZIONE
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -126,34 +158,97 @@ fun ProductDetailScreen(
             border = BorderStroke(1.dp, IBuyColors.Border)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("Consegna", fontWeight = FontWeight.SemiBold, color = IBuyColors.TextPrimary)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text("Consegna a mano · 2 km da te", color = IBuyColors.TextSecondary, fontSize = 14.sp)
-                Spacer(modifier = Modifier.height(12.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(100.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(IBuyColors.SageLight),
-                    contentAlignment = Alignment.Center
+                Text(
+                    text = "Descrizione",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = IBuyColors.TextPrimary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = product.description.orEmpty().ifBlank { "Nessuna descrizione fornita." },
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    color = IBuyColors.TextSecondary
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // CONSEGNA + MAPPA
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = IBuyColors.Surface,
+            border = BorderStroke(1.dp, IBuyColors.Border)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Posizione del ritiro (Mappa)", color = IBuyColors.SageDark, fontSize = 13.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(IBuyColors.SageLight),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isPickup) Icons.Rounded.LocationOn else Icons.Rounded.LocalShipping,
+                                contentDescription = null,
+                                tint = IBuyColors.SageDark,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = "Modalità di consegna",
+                                fontSize = 11.sp,
+                                color = IBuyColors.TextSecondary
+                            )
+                            Text(
+                                text = if (isPickup) "Ritiro a mano" else "Spedizione per posta",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = IBuyColors.TextPrimary
+                            )
+                        }
+                    }
+                }
+
+                if (isPickup && product.deliveryLatitude != null && product.deliveryLongitude != null) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    PickupMap(
+                        latitude = product.deliveryLatitude,
+                        longitude = product.deliveryLongitude,
+                        markerTitle = product.title
+                    )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = onPurchaseClick,
+            onClick = onBuyClick,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = IBuyColors.SageDark)
         ) {
-            Text("Acquista", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = "Acquista ora",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }

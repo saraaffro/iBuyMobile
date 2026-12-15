@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.myapplication.data.local.ListingEntity
 import com.example.myapplication.data.remote.Category
 import com.example.myapplication.data.repository.CategoryRepository
 import com.example.myapplication.data.repository.UserRepository
@@ -30,6 +31,9 @@ class MainViewModel(val userRepository: UserRepository, val categoryRepository: 
     var categories by mutableStateOf<List<Category>>(emptyList())
         private set
 
+    var selectedProduct by mutableStateOf<ListingEntity?>(null)
+        private set
+
     fun goTo(page: String) {
         history.add(page)
         currentPage = page
@@ -46,6 +50,11 @@ class MainViewModel(val userRepository: UserRepository, val categoryRepository: 
         history.clear()
         history.add(tab)
         currentPage = tab
+    }
+
+    fun openProductDetail(product: ListingEntity) {
+        selectedProduct = product
+        goTo("PRODUCT_DETAIL")
     }
 
     fun initSession(){
