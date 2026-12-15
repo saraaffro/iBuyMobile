@@ -15,12 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,13 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.theme.IBuyColors
-import com.example.myapplication.ui.theme.IBuyColors.Surface
 import com.example.myapplication.view.ModifyProfileScreen
 import com.example.myapplication.view.PurchaseScreen
 import com.example.myapplication.view.SellCompletedScreen
 import com.example.myapplication.view.UserProductsScreen
+import com.example.myapplication.viewmodel.MainViewModel
+
 @Composable
 fun IBuyBottomBar(
     currentPage: String,
@@ -103,55 +102,88 @@ fun IBuyBottomBar(
     }
 }
 @Composable
-fun MyApp(viewModel: MainViewModel){
-    val page = viewModel.currentPage
-
-    Scaffold(
-        bottomBar = {
-            if (page == "HOME" || page == "SELL" || page == "PROFILE") {
-                IBuyBottomBar(
-                    currentPage = page,
-                    onSelectTab = { newPage -> viewModel.goTo(newPage) }
-                )
+fun MyApp(mainViewModel: MainViewModel){
+    val sessionState = mainViewModel.sessionState
+    when {
+        // controllo datastore e registro utente
+        sessionState.isLoading -> {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
             }
         }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            when (page) {
-                "HOME" -> HomeScreen(
-                    onProductClick = { viewModel.goTo("PRODUCT_DETAIL") }
-                )
-                "SELL" -> SellScreen(
-                    onSellingClick = { viewModel.goTo("SELL_COMPLETED") }
-                )
-                "PROFILE" -> ProfileScreen(
-                    onEditClick = { viewModel.goTo("EDIT_PROFILE") },
-                    onMyProductsClick = { viewModel.goTo("USER_PRODUCTS") }
-                )
-                "EDIT_PROFILE" -> ModifyProfileScreen(
-                    onBackClick = { viewModel.goBack() }
-                )
-                "PRODUCT_DETAIL" -> ProductDetailScreen(
-                    onBackClick = { viewModel.goBack() },
-                    onPurchaseClick = { viewModel.goTo("PURCHASE") }
-                )
-                "SELL_COMPLETED" -> SellCompletedScreen (
-                    onBackSellingClick = { viewModel.goTo("SELL") },
-                    onEditClick = { viewModel.goTo("EDIT_PROFILE") }
-                )
-                "PURCHASE" -> PurchaseScreen(
-                    onBackHomeClick = { viewModel.goTo("HOME") },
-                    onEditClick = { viewModel.goTo("EDIT_PROFILE") }
-                )
-                "USER_PRODUCTS" -> UserProductsScreen (
-                    onProductClick = { viewModel.goTo("PRODUCT_DETAIL") },
-                    onBackProfileClick = { viewModel.goTo("PROFILE") }
-                )
+
+        // errore sessione
+        sessionState.error != null -> {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+            ) {
+                Text(text = sessionState.error)
+                Button(onClick = { mainViewModel.initSession() }) {
+                    Text(text = "Riprova")
+                }
+            }
+        }
+
+        // sessione ok
+        sessionState.isSessionReady -> {
+            val page = mainViewModel.currentPage
+            Scaffold(
+                bottomBar = {
+                    if (page == "HOME" || page == "SELL" || page == "PROFILE") {
+                        IBuyBottomBar(
+                            currentPage = page,
+                            onSelectTab = { newPage -> mainViewModel.goTo(newPage) }
+                        )
+                    }
+                }
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    when (page) {
+                        "HOME" -> HomeScreen(
+                            onProductClick = { mainViewModel.goTo("PRODUCT_DETAIL") }
+                        )
+                        "SELL" -> SellScreen(
+                            onSellingClick = { mainViewModel.goTo("SELL_COMPLETED") }
+                        )
+                        "PROFILE" -> ProfileScreen(
+                            onEditClick = { mainViewModel.goTo("EDIT_PROFILE") },
+                            onMyProductsClick = { mainViewModel.goTo("USER_PRODUCTS") }
+                        )
+                        "EDIT_PROFILE" -> ModifyProfileScreen(
+                            onBackClick = { mainViewModel.goBack() }
+                        )
+                        "PRODUCT_DETAIL" -> ProductDetailScreen(
+                            onBackClick = { mainViewModel.goBack() },
+                            onPurchaseClick = { mainViewModel.goTo("PURCHASE") }
+                        )
+                        "SELL_COMPLETED" -> SellCompletedScreen (
+                            onBackSellingClick = { mainViewModel.goTo("SELL") },
+                            onEditClick = { mainViewModel.goTo("EDIT_PROFILE") }
+                        )
+                        "PURCHASE" -> PurchaseScreen(
+                            onBackHomeClick = { mainViewModel.goTo("HOME") },
+                            onEditClick = { mainViewModel.goTo("EDIT_PROFILE") }
+                        )
+                        "USER_PRODUCTS" -> UserProductsScreen (
+                            onProductClick = { mainViewModel.goTo("PRODUCT_DETAIL") },
+                            onBackProfileClick = { mainViewModel.goTo("PROFILE") }
+                        )
+                    }
+                }
             }
         }
     }
+
+
 }

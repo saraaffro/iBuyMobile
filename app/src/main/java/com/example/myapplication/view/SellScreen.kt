@@ -1,29 +1,49 @@
 package com.example.myapplication
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.theme.IBuyColors
 
 @Composable
-fun SellScreen(onSellingClick: () -> Unit) {
+fun SellScreen(
+    onSellingClick: () -> Unit,
+    onAddImageClick: () -> Unit = {},
+    onCompleteProfileClick: () -> Unit = {},
+    canSell: Boolean = true,
+    categories: List<String> = listOf("Elettronica", "Casa", "Abbigliamento", "Sport", "Libri", "Altro")
+) {
+    // Stati locali temporanei (poi verranno spostati in SellViewModel)
+    var title by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf(categories.firstOrNull() ?: "") }
+    var price by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
     var deliveryMethod by remember { mutableStateOf("A MANO") }
 
     Column(
@@ -33,176 +53,362 @@ fun SellScreen(onSellingClick: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        Text("Inserzione", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = IBuyColors.TextPrimary)
+        // HEADER
+        Text(
+            text = "Nuova inserzione",
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
+            color = IBuyColors.TextPrimary
+        )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            "Compila i campi obbligatori per mettere in vendita un prodotto.",
+            text = "Compila i campi obbligatori per mettere in vendita un prodotto.",
             fontSize = 13.sp,
             color = IBuyColors.TextSecondary
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Box Aggiungi immagine
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(110.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = IBuyColors.SageLight,
-            border = BorderStroke(1.dp, IBuyColors.SageDark)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+        // AVVISO PREREQUISITI VENDITORE
+        if (!canSell) {
+            Spacer(modifier = Modifier.height(14.dp))
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(onClick = onCompleteProfileClick),
+                shape = RoundedCornerShape(16.dp),
+                color = IBuyColors.WarningBg
             ) {
-                Icon(Icons.Default.Image, contentDescription = null, tint = IBuyColors.SageDark, modifier = Modifier.size(32.dp))
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text("Aggiungi immagine", fontWeight = FontWeight.SemiBold, color = IBuyColors.SageDark)
-                    Text("Formati e dimensioni gestiti dall'app", fontSize = 12.sp, color = IBuyColors.TextSecondary)
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Warning,
+                        contentDescription = null,
+                        tint = IBuyColors.WarningText,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Profilo venditore incompleto",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = IBuyColors.WarningText
+                        )
+                        Text(
+                            text = "Aggiungi il cellulare e accetta le condizioni per pubblicare.",
+                            fontSize = 12.sp,
+                            color = IBuyColors.WarningText.copy(alpha = 0.85f)
+                        )
+                    }
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Titolo
-        FormLabel("Titolo", "max 30 caratteri")
-        MockInputBox("Titolo dell'inserzione")
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Categoria
-        FormLabel("Categoria")
+        // BOX FOTO
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = IBuyColors.Surface,
-            border = BorderStroke(1.dp, IBuyColors.Border)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(150.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .clickable(onClick = onAddImageClick),
+            shape = RoundedCornerShape(20.dp),
+            color = IBuyColors.SageLight,
+            border = BorderStroke(1.dp, IBuyColors.SageDark.copy(alpha = 0.35f))
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Text("Seleziona categoria", color = IBuyColors.TextPrimary, fontWeight = FontWeight.Medium)
-                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = IBuyColors.TextSecondary)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(IBuyColors.SageDark),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AddAPhoto,
+                        contentDescription = "Aggiungi foto",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Aggiungi una foto",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = IBuyColors.TextPrimary
+                )
+                Text(
+                    text = "Tocca per scegliere dalla galleria",
+                    fontSize = 12.sp,
+                    color = IBuyColors.TextSecondary
+                )
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        // Prezzo
-        FormLabel("Prezzo")
-        MockInputBox("0,00 €")
+        // SEZIONE DETTAGLI PRODOTTO
+        SellSectionHeader(title = "Dettagli prodotto", icon = Icons.Rounded.Sell)
+        Spacer(modifier = Modifier.height(6.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = IBuyColors.Surface,
+            border = BorderStroke(1.dp, IBuyColors.Border)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                // Titolo
+                FormLabel(label = "Titolo", hint = "${title.length}/30")
+                SellTextField(
+                    value = title,
+                    onValueChange = { if (it.length <= 30) title = it },
+                    placeholder = "Es. Bici da città vintage"
+                )
 
-        Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-        // Descrizione
-        FormLabel("Descrizione", "opzionale, max 1000 caratteri")
-        MockInputBox("Descrivi il prodotto", minHeight = 100.dp)
+                // Categorie
+                FormLabel(label = "Categoria")
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(categories) { category ->
+                        val isSelected = category == selectedCategory
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (isSelected) IBuyColors.SageDark else IBuyColors.Background,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isSelected) IBuyColors.SageDark else IBuyColors.Border
+                            ),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable { selectedCategory = category }
+                        ) {
+                            Text(
+                                text = category,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isSelected) Color.White else IBuyColors.TextPrimary,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
 
-        Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-        // Modalità di consegna
-        FormLabel("Modalità di consegna")
+                // Prezzo
+                FormLabel(label = "Prezzo")
+                OutlinedTextField(
+                    value = price,
+                    onValueChange = { newValue ->
+                        if (newValue.all { it.isDigit() || it == '.' || it == ',' }) {
+                            price = newValue
+                        }
+                    },
+                    singleLine = true,
+                    placeholder = { Text("0,00", color = IBuyColors.TextSecondary.copy(alpha = 0.6f)) },
+                    prefix = {
+                        Text(
+                            text = "€ ",
+                            fontWeight = FontWeight.Bold,
+                            color = IBuyColors.SageDark
+                        )
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = sellTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Descrizione
+                FormLabel(label = "Descrizione (opzionale)", hint = "${description.length}/1000")
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { if (it.length <= 1000) description = it },
+                    placeholder = {
+                        Text(
+                            "Descrivi condizioni, dimensioni o dettagli utili...",
+                            color = IBuyColors.TextSecondary.copy(alpha = 0.6f)
+                        )
+                    },
+                    minLines = 4,
+                    maxLines = 6,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = sellTextFieldColors(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // MODALITÀ DI CONSEGNA
+        SellSectionHeader(title = "Modalità di consegna", icon = Icons.Rounded.LocalShipping)
+        Spacer(modifier = Modifier.height(6.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            DeliveryChip(
-                text = "A mano",
+            DeliveryOptionCard(
+                title = "A mano",
+                subtitle = "Ritiro in zona",
+                icon = Icons.Rounded.LocationOn,
                 selected = deliveryMethod == "A MANO",
                 onClick = { deliveryMethod = "A MANO" },
                 modifier = Modifier.weight(1f)
             )
-            DeliveryChip(
-                text = "Per posta",
+            DeliveryOptionCard(
+                title = "Per posta",
+                subtitle = "Spedizione",
+                icon = Icons.Rounded.LocalShipping,
                 selected = deliveryMethod == "PER POSTA",
                 onClick = { deliveryMethod = "PER POSTA" },
                 modifier = Modifier.weight(1f)
             )
         }
 
-        // Card Mappa solo se consegna "A mano"
-        if (deliveryMethod == "A MANO") {
-            Spacer(modifier = Modifier.height(14.dp))
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = IBuyColors.Surface,
-                border = BorderStroke(1.dp, IBuyColors.Border)
-            ) {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Posizione del ritiro", fontWeight = FontWeight.SemiBold, color = IBuyColors.TextPrimary)
-                        Text("Posizione corrente", fontSize = 12.sp, color = IBuyColors.SageDark, fontWeight = FontWeight.Medium)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(120.dp)
-                            .background(IBuyColors.SageLight),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = IBuyColors.SageDark, modifier = Modifier.size(36.dp))
-                    }
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.LocationOn, contentDescription = null, tint = IBuyColors.SageDark, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text("La tua posizione", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = IBuyColors.TextPrimary)
-                            Text("Coordinate rilevate dal GPS", fontSize = 12.sp, color = IBuyColors.TextSecondary)
+        // CARD POSIZIONE se consegna a mano
+        AnimatedVisibility(
+            visible = deliveryMethod == "A MANO",
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Column {
+                Spacer(modifier = Modifier.height(14.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = IBuyColors.Surface,
+                    border = BorderStroke(1.dp, IBuyColors.Border)
+                ) {
+                    Column {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Posizione del ritiro",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = IBuyColors.TextPrimary
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = IBuyColors.SageLight
+                            ) {
+                                Text(
+                                    text = "GPS attivo",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = IBuyColors.SageDark,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(110.dp)
+                                .background(IBuyColors.SageLight),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocationOn,
+                                contentDescription = null,
+                                tint = IBuyColors.SageDark,
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MyLocation,
+                                contentDescription = null,
+                                tint = IBuyColors.SageDark,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "La tua posizione corrente",
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = IBuyColors.TextPrimary
+                                )
+                                Text(
+                                    text = "Le coordinate verranno salvate con l'annuncio",
+                                    fontSize = 12.sp,
+                                    color = IBuyColors.TextSecondary
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Button(
             onClick = onSellingClick,
+            enabled = canSell,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = IBuyColors.SageDark)
         ) {
-            Text("Pubblica inserzione", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Icon(
+                imageVector = Icons.Rounded.Publish,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Pubblica inserzione",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
+
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
 @Composable
-private fun DeliveryChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) IBuyColors.SageLight else IBuyColors.Surface,
-        border = BorderStroke(1.dp, if (selected) IBuyColors.SageDark else IBuyColors.Border)
-    ) {
-        Box(
-            modifier = Modifier.padding(vertical = 14.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                fontWeight = FontWeight.SemiBold,
-                color = if (selected) IBuyColors.SageDark else IBuyColors.TextPrimary
-            )
-        }
+private fun SellSectionHeader(title: String, icon: ImageVector) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = IBuyColors.SageDark,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = title,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = IBuyColors.TextSecondary
+        )
     }
 }
 
@@ -215,28 +421,92 @@ private fun FormLabel(label: String, hint: String? = null) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = IBuyColors.TextPrimary)
+        Text(
+            text = label,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.sp,
+            color = IBuyColors.TextSecondary
+        )
         if (hint != null) {
-            Text(hint, fontSize = 11.sp, color = IBuyColors.TextSecondary)
+            Text(
+                text = hint,
+                fontSize = 11.sp,
+                color = IBuyColors.TextSecondary
+            )
         }
     }
 }
 
 @Composable
-private fun MockInputBox(placeholder: String, minHeight: androidx.compose.ui.unit.Dp = 48.dp) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = minHeight),
+private fun SellTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        placeholder = { Text(placeholder, color = IBuyColors.TextSecondary.copy(alpha = 0.6f)) },
         shape = RoundedCornerShape(12.dp),
-        color = IBuyColors.Surface,
-        border = BorderStroke(1.dp, IBuyColors.Border)
-    ) {
-        Text(
-            text = placeholder,
-            color = IBuyColors.TextSecondary,
-            fontSize = 14.sp,
-            modifier = Modifier.padding(14.dp)
+        colors = sellTextFieldColors(),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+@Composable
+private fun sellTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = IBuyColors.SageDark,
+    unfocusedBorderColor = IBuyColors.Border,
+    focusedContainerColor = IBuyColors.Background,
+    unfocusedContainerColor = IBuyColors.Background,
+    cursorColor = IBuyColors.SageDark,
+    focusedTextColor = IBuyColors.TextPrimary,
+    unfocusedTextColor = IBuyColors.TextPrimary
+)
+
+@Composable
+private fun DeliveryOptionCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) IBuyColors.SageLight else IBuyColors.Surface,
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) IBuyColors.SageDark else IBuyColors.Border
         )
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) IBuyColors.SageDark else IBuyColors.TextSecondary,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = title,
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                color = if (selected) IBuyColors.SageDark else IBuyColors.TextPrimary
+            )
+            Text(
+                text = subtitle,
+                fontSize = 11.sp,
+                color = IBuyColors.TextSecondary
+            )
+        }
     }
 }

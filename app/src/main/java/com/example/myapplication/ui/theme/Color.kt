@@ -10,4 +10,6 @@ object IBuyColors {
     val SageLight = Color(0xFFE6EFE6)
     val TextPrimary = Color(0xFF1F291F)
     val TextSecondary = Color(0xFF6B726B)
+    val WarningBg = Color(0xFFFEF3C7)
+    val WarningText = Color(0xFF92400E)
 }
