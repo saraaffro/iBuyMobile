@@ -21,18 +21,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButtonDefaults.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -50,17 +49,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.data.local.ListingEntity
-
 import com.example.myapplication.ui.theme.IBuyColors
-import com.example.myapplication.view.ProductCard
-import com.example.myapplication.view.fakeListings
-
+import com.example.myapplication.view.ProductCardItem
+import com.example.myapplication.viewmodel.HomeViewModel
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-fun HomeScreen(onProductClick: (ListingEntity) -> Unit) {
-    var showFilters by remember { mutableStateOf(false) }
+fun HomeScreen(
+    homeViewModel: HomeViewModel,
+    onProductClick: (ListingEntity) -> Unit
+) {
+    val isLoading = homeViewModel.isLoading
+    val productIds = homeViewModel.productIds
 
+    // per aprire/chiudere il pannello filtri
+    var showFilters by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -77,7 +80,6 @@ fun HomeScreen(onProductClick: (ListingEntity) -> Unit) {
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Barra di ricerca + pulsante filtri
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -108,22 +110,60 @@ fun HomeScreen(onProductClick: (ListingEntity) -> Unit) {
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(
-                items = fakeListings,
-                key = { it.id }
-            ) { product ->
-                ProductCard(
-                    product = product,
-                    onProductClick = { onProductClick(product) }
-                )
+        when {
+            isLoading -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = IBuyColors.SageDark)
+                }
+            }
+
+            // se non ci sono prodotti o errore server
+            productIds.isEmpty() -> {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+                ) {
+                    Text(
+                        text = "Nessun prodotto disponibile",
+                        fontSize = 15.sp,
+                        color = IBuyColors.TextSecondary
+                    )
+                    Button(
+                        onClick = { homeViewModel.loadProducts() },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = IBuyColors.SageDark)
+                    ) {
+                        Text("Ricarica")
+                    }
+                }
+            }
+
+            // mostro prodotti
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(
+                        items = productIds,
+                        key = { id -> id }
+                    ) { listingId ->
+                        ProductCardItem(
+                            listingId = listingId,
+                            createViewModel = { homeViewModel.createItemViewModel(listingId) },
+                            onProductClick = onProductClick
+                        )
+                    }
+                }
             }
         }
     }
+
     if (showFilters) {
         var selectedCategory by remember { mutableStateOf("Tutte le categorie") }
         var selectedDelivery by remember { mutableStateOf("Qualsiasi") }
@@ -172,7 +212,6 @@ fun HomeScreen(onProductClick: (ListingEntity) -> Unit) {
                     onOptionSelected = { selectedDelivery = it }
                 )
 
-                // Slider Distanza massima (solo se "Consegna a mano")
                 if (selectedDelivery == "Consegna a mano") {
                     Spacer(modifier = Modifier.height(16.dp))
                     val currentKm = distanceThresholds[distanceIndex.toInt()]
@@ -200,7 +239,7 @@ fun HomeScreen(onProductClick: (ListingEntity) -> Unit) {
                         value = distanceIndex,
                         onValueChange = { distanceIndex = it },
                         valueRange = 0f..(distanceThresholds.lastIndex.toFloat()),
-                        steps = distanceThresholds.size - 2, // Scatti esatti sulle soglie
+                        steps = distanceThresholds.size - 2,
                         colors = SliderDefaults.colors(
                             thumbColor = IBuyColors.SageDark,
                             activeTrackColor = IBuyColors.SageDark,
@@ -233,7 +272,6 @@ fun HomeScreen(onProductClick: (ListingEntity) -> Unit) {
         }
     }
 }
-
 
 @Composable
 private fun FilterDropdown(

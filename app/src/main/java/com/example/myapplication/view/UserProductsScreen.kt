@@ -1,16 +1,14 @@
 package com.example.myapplication.view
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,19 +17,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.myapplication.data.local.ListingEntity
 import com.example.myapplication.ui.theme.IBuyColors
+import com.example.myapplication.viewmodel.ProfileViewModel
 
 @Composable
 fun UserProductsScreen(
+    profileViewModel: ProfileViewModel,
     onBackProfileClick: () -> Unit,
-    onProductClick: () -> Unit
+    onProductClick: (ListingEntity) -> Unit
 ) {
     var selectedTab by remember { mutableStateOf("IN_VENDITA") }
 
-    val forSale = listOf(Triple("Set da tè", "32,00 €", "Attualmente in vendita"))
-    val sold = listOf(Triple("Zaino trekking", "55,00 €", "Venduto il 02/12/2026"))
-
-    val displayedList = if (selectedTab == "IN_VENDITA") forSale else sold
+    val isLoading = profileViewModel.isLoadingMyProducts
+    val displayedIds = if (selectedTab == "IN_VENDITA") {
+        profileViewModel.myActiveIds
+    } else {
+        profileViewModel.mySoldIds
+    }
 
     Column(
         modifier = Modifier
@@ -48,11 +51,15 @@ fun UserProductsScreen(
                 .padding(vertical = 8.dp)
         )
 
-        Text("I miei prodotti", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = IBuyColors.TextPrimary)
+        Text(
+            text = "I miei prodotti",
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
+            color = IBuyColors.TextPrimary
+        )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Selettore In vendita / Venduti
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -76,37 +83,57 @@ fun UserProductsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(displayedList) { (title, price, status) ->
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onProductClick),
-                    shape = RoundedCornerShape(16.dp),
-                    color = IBuyColors.Surface,
-                    border = BorderStroke(1.dp, IBuyColors.Border)
+        when {
+            isLoading -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    CircularProgressIndicator(color = IBuyColors.SageDark)
+                }
+            }
+
+            // lista vuota nel tab selezionato
+            displayedIds.isEmpty() -> {
+                val emptyText = if (selectedTab == "IN_VENDITA") {
+                    "Non hai ancora prodotti in vendita"
+                } else {
+                    "Non hai ancora prodotti venduti"
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+                ) {
+                    Text(
+                        text = emptyText,
+                        fontSize = 15.sp,
+                        color = IBuyColors.TextSecondary
+                    )
+                    Button(
+                        onClick = { profileViewModel.loadMyProducts() },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = IBuyColors.SageDark)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(84.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(IBuyColors.SageLight),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.Image, contentDescription = null, tint = IBuyColors.SageDark)
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column {
-                            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = IBuyColors.TextPrimary)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(price, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = IBuyColors.SageDark)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(status, fontSize = 12.sp, color = IBuyColors.TextSecondary)
-                        }
+                        Text("Ricarica")
+                    }
+                }
+            }
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(
+                        items = displayedIds,
+                        key = { id -> id }
+                    ) { listingId ->
+                        ProductCardItem(
+                            listingId = listingId,
+                            createViewModel = { profileViewModel.createItemViewModel(listingId) },
+                            onProductClick = onProductClick
+                        )
                     }
                 }
             }
@@ -115,7 +142,12 @@ fun UserProductsScreen(
 }
 
 @Composable
-private fun TabPill(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TabPill(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))

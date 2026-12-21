@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.example.myapplication.data.local.AppDatabase
 import com.example.myapplication.data.local.ListingLocalDataSource
 import com.example.myapplication.data.local.SessionLocalDataSource
 import com.example.myapplication.data.local.sessionDataStore
@@ -16,14 +17,15 @@ import com.example.myapplication.data.repository.CategoryRepository
 import com.example.myapplication.data.repository.ListingRepository
 import com.example.myapplication.data.repository.PurchaseRepository
 import com.example.myapplication.data.repository.UserRepository
-import com.example.myapplication.test.TestUserRepositoryScreen
+import com.example.myapplication.viewmodel.HomeViewModel
 import com.example.myapplication.viewmodel.MainViewModel
 import com.example.myapplication.viewmodel.ProfileViewModel
-
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // sessione e utente
         val sessionDataStore = applicationContext.sessionDataStore
         val sessionLocalDataSource = SessionLocalDataSource(sessionDataStore)
         val userRemoteDataSource = UserRemoteDataSource()
@@ -33,19 +35,45 @@ class MainActivity : ComponentActivity() {
             userRemoteDataSource,
             termsRemoteDataSource
         )
+
+        // categorie
         val categoryRemoteDataSource = CategoryRemoteDataSource()
         val categoryRepository = CategoryRepository(
             sessionLocalDataSource = sessionLocalDataSource,
             categoryRemoteDataSource = categoryRemoteDataSource
         )
 
+        // prodotti
+        val database = AppDatabase.create(applicationContext)
+        val listingLocalDataSource = ListingLocalDataSource(database.listingDao())
+        val listingRemoteDataSource = ListingRemoteDataSource()
+        val listingRepository = ListingRepository(
+            sessionLocalDataSource = sessionLocalDataSource,
+            listingRemoteDataSource = listingRemoteDataSource,
+            listingLocalDataSource = listingLocalDataSource
+        )
+
+        // acquisti e vendite
+        val purchaseRemoteDataSource = PurchaseRemoteDataSource()
+        val purchaseRepository = PurchaseRepository(
+            sessionLocalDataSource = sessionLocalDataSource,
+            purchaseRemoteDataSource = purchaseRemoteDataSource
+        )
+
+        // ViewModel
         val mainViewModel = MainViewModel(userRepository, categoryRepository)
-        val profileViewModel = ProfileViewModel(userRepository)
+        val homeViewModel = HomeViewModel(listingRepository)
+        val profileViewModel = ProfileViewModel(userRepository, listingRepository, purchaseRepository)
+
+
+
         enableEdgeToEdge()
         setContent {
-
-            MyApp(mainViewModel = mainViewModel, profileViewModel)
-
+            MyApp(
+                mainViewModel = mainViewModel,
+                profileViewModel = profileViewModel,
+                homeViewModel = homeViewModel
+            )
         }
     }
 }

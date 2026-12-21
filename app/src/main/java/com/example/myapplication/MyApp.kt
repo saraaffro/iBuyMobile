@@ -36,6 +36,7 @@ import com.example.myapplication.view.ProductDetailScreen
 import com.example.myapplication.view.PurchaseScreen
 import com.example.myapplication.view.SellCompletedScreen
 import com.example.myapplication.view.UserProductsScreen
+import com.example.myapplication.viewmodel.HomeViewModel
 import com.example.myapplication.viewmodel.MainViewModel
 import com.example.myapplication.viewmodel.ProfileViewModel
 
@@ -102,7 +103,7 @@ fun IBuyBottomBar(
     }
 }
 @Composable
-fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel){
+fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel,  homeViewModel: HomeViewModel){
     val sessionState = mainViewModel.sessionState
     when {
         // controllo datastore e registro utente
@@ -135,6 +136,7 @@ fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel){
         sessionState.isSessionReady -> {
             LaunchedEffect(Unit) {
                 profileViewModel.loadProfile()
+                homeViewModel.loadProducts()
             }
             val page = mainViewModel.currentPage
             Scaffold(
@@ -154,6 +156,7 @@ fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel){
                 ) {
                     when (page) {
                         "HOME" -> HomeScreen(
+                            homeViewModel = homeViewModel,
                             onProductClick = { product ->
                                 mainViewModel.openProductDetail(product)
                             }
@@ -168,7 +171,10 @@ fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel){
                                 profileViewModel.prepareForm()
                                 mainViewModel.goTo("EDIT_PROFILE")
                             },
-                            onMyProductsClick = { mainViewModel.goTo("USER_PRODUCTS") }
+                            onMyProductsClick = {
+                                profileViewModel.loadMyProducts()
+                                mainViewModel.goTo("USER_PRODUCTS")
+                            }
                         )
                         "EDIT_PROFILE" -> ModifyProfileScreen(
                             profileViewModel = profileViewModel,
@@ -176,11 +182,21 @@ fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel){
                         )
                         "PRODUCT_DETAIL" -> {
                             val product = mainViewModel.selectedProduct
+                            val user = profileViewModel.profile
+                            val canBuy = !user?.paymentCard?.number.isNullOrBlank() &&
+                                    !user?.shippingAddress?.street.isNullOrBlank() &&
+                                    user?.buyerTermsAccepted == true
+
                             if (product != null) {
                                 ProductDetailScreen(
                                     product = product,
                                     onBackClick = { mainViewModel.goBack() },
-                                    onModifyProfileClick = { mainViewModel.goTo("EDIT_PROFILE")}
+                                    onBuyClick = { mainViewModel.goTo("PURCHASE") },
+                                    onModifyProfileClick = {
+                                        profileViewModel.prepareForm()
+                                        mainViewModel.goTo("EDIT_PROFILE")
+                                    },
+                                    canBuy = canBuy
                                 )
                             }
                         }
@@ -193,9 +209,12 @@ fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel){
                             onBackHomeClick = { mainViewModel.goTo("HOME") },
                             onEditClick = { mainViewModel.goTo("EDIT_PROFILE") }
                         )
-                        "USER_PRODUCTS" -> UserProductsScreen (
-                            onProductClick = { mainViewModel.goTo("PRODUCT_DETAIL") },
-                            onBackProfileClick = { mainViewModel.goTo("PROFILE") }
+                        "USER_PRODUCTS" -> UserProductsScreen(
+                            profileViewModel = profileViewModel,
+                            onBackProfileClick = { mainViewModel.goBack() },
+                            onProductClick = { product ->
+                                mainViewModel.openProductDetail(product)
+                            }
                         )
                     }
                 }

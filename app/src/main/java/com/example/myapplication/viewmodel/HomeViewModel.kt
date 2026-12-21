@@ -1,6 +1,38 @@
-package com.example.myapplication
+package com.example.myapplication.viewmodel
 
-/*
-gestisce la vetrina paginata a scorrimento,
-i filtri di ricerca e l'acquisto
- */
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.myapplication.data.repository.ListingRepository
+import kotlinx.coroutines.launch
+
+class HomeViewModel(
+    private val listingRepository: ListingRepository
+) : ViewModel() {
+
+    var isLoading by mutableStateOf(true)
+        private set
+    var productIds by mutableStateOf<List<Int>>(emptyList())
+        private set
+
+    fun loadProducts() {
+        viewModelScope.launch {
+            isLoading = true
+
+            val page = listingRepository.getListingIds()
+
+            productIds = page?.results ?: emptyList()
+
+            isLoading = false
+        }
+    }
+
+    fun createItemViewModel(listingId: Int): ItemViewModel {
+        return ItemViewModel(
+            listingId = listingId,
+            listingRepository = listingRepository
+        )
+    }
+}

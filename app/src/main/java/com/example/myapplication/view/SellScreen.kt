@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -35,8 +36,8 @@ import com.example.myapplication.ui.theme.IBuyColors
 fun SellScreen(
     onSellingClick: () -> Unit,
     onAddImageClick: () -> Unit = {},
-    onCompleteProfileClick: () -> Unit = {},
-    canSell: Boolean = true,
+    onModifyProfileClick: () -> Unit,
+    canSell: Boolean = false,
     categories: List<String> = listOf("Elettronica", "Casa", "Abbigliamento", "Sport", "Libri", "Altro")
 ) {
     // Stati locali temporanei (poi verranno spostati in SellViewModel)
@@ -66,45 +67,6 @@ fun SellScreen(
             fontSize = 13.sp,
             color = IBuyColors.TextSecondary
         )
-
-        // AVVISO PREREQUISITI VENDITORE
-        if (!canSell) {
-            Spacer(modifier = Modifier.height(14.dp))
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable(onClick = onCompleteProfileClick),
-                shape = RoundedCornerShape(16.dp),
-                color = IBuyColors.WarningBg
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Warning,
-                        contentDescription = null,
-                        tint = IBuyColors.WarningText,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Profilo venditore incompleto",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = IBuyColors.WarningText
-                        )
-                        Text(
-                            text = "Aggiungi il cellulare e accetta le condizioni per pubblicare.",
-                            fontSize = 12.sp,
-                            color = IBuyColors.WarningText.copy(alpha = 0.85f)
-                        )
-                    }
-                }
-            }
-        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -359,6 +321,61 @@ fun SellScreen(
                                     color = IBuyColors.TextSecondary
                                 )
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // AVVISO PREREQUISITI VENDITORE
+        if (!canSell) {
+            Spacer(modifier = Modifier.height(14.dp))
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(onClick = onModifyProfileClick),
+                shape = RoundedCornerShape(16.dp),
+                color = IBuyColors.WarningBg
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Warning,
+                        contentDescription = null,
+                        tint = IBuyColors.WarningText,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Profilo venditore incompleto",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = IBuyColors.WarningText
+                        )
+                        Button(
+                            onClick = onModifyProfileClick,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = IBuyColors.WarningText,
+                                contentColor = Color.White
+                            ),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = "Completa profilo",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
                 }

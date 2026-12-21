@@ -7,6 +7,7 @@ import com.example.myapplication.data.local.SessionLocalDataSource
 import com.example.myapplication.data.remote.CreateListingRequest
 import com.example.myapplication.data.remote.Listing
 import com.example.myapplication.data.remote.ListingRemoteDataSource
+import com.example.myapplication.data.remote.ListingsPageResponse
 
 // restituito dalla vetrina: unisce i prodotti risolti e il cursore per la paginazione
 data class ListingsFeedResult(
@@ -34,6 +35,34 @@ class ListingRepository(
             deliveryLatitude = this.delivery.latitude,
             deliveryLongitude = this.delivery.longitude,
             createdAt = this.createdAt
+        )
+    }
+
+    // chiedo al server solo la lista degli ID dei prodotti
+    suspend fun getListingIds(
+        beforeCreatedAt: String? = null,
+        category: String? = null,
+        text: String? = null,
+        deliveryMethod: String? = null,
+        maxDistanceKm: Double? = null,
+        latitude: Double? = null,
+        longitude: Double? = null
+    ): ListingsPageResponse? {
+        val sid = sessionLocalDataSource.getSessionId()
+        if (sid.isNullOrBlank()) {
+            Log.e("LISTINGREPOSITORY", "Nessun sessionId trovato: impossibile caricare gli ID")
+            return null
+        }
+
+        return listingRemoteDataSource.getListings(
+            sessionId = sid,
+            beforeCreatedAt = beforeCreatedAt,
+            category = category,
+            text = text,
+            deliveryMethod = deliveryMethod,
+            maxDistanceKm = maxDistanceKm,
+            latitude = latitude,
+            longitude = longitude
         )
     }
 
@@ -117,6 +146,14 @@ class ListingRepository(
 
         Log.d("LISTINGREPOSITORY", "I miei prodotti attivi caricati: ${resolvedItems.size}")
         return resolvedItems
+    }
+
+    // chiede al server solo gli ID dei miei prodotti attualmente in vendita
+    suspend fun getMyActiveListingIds(): List<Int> {
+        val sid = sessionLocalDataSource.getSessionId() ?: return emptyList()
+        val response = listingRemoteDataSource.getMyListings(sid) ?: return emptyList()
+        Log.d("LISTINGREPOSITORY", "ID miei prodotti attivi: ${response.results}")
+        return response.results
     }
 
     // pubblico un prodotto, invio al server e salvo in Room

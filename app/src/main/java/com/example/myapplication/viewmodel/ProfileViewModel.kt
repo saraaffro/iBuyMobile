@@ -9,6 +9,8 @@ import com.example.myapplication.data.remote.PaymentCard
 import com.example.myapplication.data.remote.ShippingAddress
 import com.example.myapplication.data.remote.UpdateProfileRequest
 import com.example.myapplication.data.remote.UserProfile
+import com.example.myapplication.data.repository.ListingRepository
+import com.example.myapplication.data.repository.PurchaseRepository
 import com.example.myapplication.data.repository.UserRepository
 import kotlinx.coroutines.launch
 
@@ -34,7 +36,9 @@ data class ProfileFormState(
 )
 
 class ProfileViewModel(
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val listingRepository: ListingRepository,
+    private val purchaseRepository: PurchaseRepository
 ) : ViewModel() {
 
     var isLoading by mutableStateOf(true)
@@ -53,7 +57,6 @@ class ProfileViewModel(
     var form by mutableStateOf(ProfileFormState())
         private set
 
-
     // vale "seller" o "buyer" se la finestra di visualizzazione è aperta
     var openedTermsType by mutableStateOf<String?>(null)
         private set
@@ -62,6 +65,15 @@ class ProfileViewModel(
         private set
 
     var isLoadingTerms by mutableStateOf(false)
+        private set
+
+    var isLoadingMyProducts by mutableStateOf(false)
+        private set
+
+    var myActiveIds by mutableStateOf<List<Int>>(emptyList())
+        private set
+
+    var mySoldIds by mutableStateOf<List<Int>>(emptyList())
         private set
 
     fun loadProfile() {
@@ -243,5 +255,25 @@ class ProfileViewModel(
                 error = "Errore nell'accettazione delle condizioni. Riprova."
             }
         }
+    }
+
+    fun loadMyProducts() {
+        viewModelScope.launch {
+            isLoadingMyProducts = true
+
+            // Chiediamo ai due repository solo le liste di ID
+            myActiveIds = listingRepository.getMyActiveListingIds()
+            mySoldIds = purchaseRepository.getMySoldListingIds()
+
+            isLoadingMyProducts = false
+        }
+    }
+
+    // crea il ViewModel del singolo prodotto da usare in ProductCardItem
+    fun createItemViewModel(listingId: Int): ItemViewModel {
+        return ItemViewModel(
+            listingId = listingId,
+            listingRepository = listingRepository
+        )
     }
 }

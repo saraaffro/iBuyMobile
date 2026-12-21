@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,11 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.data.local.ListingEntity
 import com.example.myapplication.ui.theme.IBuyColors
+import com.example.myapplication.viewmodel.ItemViewModel
 import java.util.Locale
 
 @Composable
@@ -67,7 +69,6 @@ fun ProductCard(
 
             Spacer(modifier = Modifier.width(14.dp))
 
-            // Testi principali
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -131,6 +132,64 @@ fun ProductCard(
                     }
                 }
             }
+        }
+    }
+}
+
+/*
+  gestisce il caricamento di un singolo prodotto a partire dal suo ID
+ */
+@Composable
+fun ProductCardItem(
+    listingId: Int,
+    createViewModel: () -> ItemViewModel,
+    onProductClick: (ListingEntity) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // recupera il ViewModel dedicato a questo specifico ID
+    val itemViewModel: ItemViewModel = viewModel(
+        key = "listing_$listingId",
+        initializer = { createViewModel() }
+    )
+
+    val isLoading = itemViewModel.isLoading
+    val product = itemViewModel.product
+
+    when {
+        // mentre questa singola card sta caricando, mostro un segnaposto vuoto
+        isLoading -> {
+            ProductCardPlaceholder(modifier = modifier)
+        }
+
+        product != null -> {
+            ProductCard(
+                product = product,
+                onProductClick = { onProductClick(product) },
+                modifier = modifier
+            )
+        }
+    }
+}
+
+/**
+ mostro mentre il singolo prodotto viene caricato dalla rete o da Room
+ */
+@Composable
+private fun ProductCardPlaceholder(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(112.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = IBuyColors.Surface,
+        border = BorderStroke(1.dp, IBuyColors.Border)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(
+                color = IBuyColors.SageDark,
+                modifier = Modifier.size(24.dp),
+                strokeWidth = 2.dp
+            )
         }
     }
 }
