@@ -24,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,10 +32,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.ui.theme.IBuyColors
 import com.example.myapplication.view.ModifyProfileScreen
+import com.example.myapplication.view.ProductDetailScreen
 import com.example.myapplication.view.PurchaseScreen
 import com.example.myapplication.view.SellCompletedScreen
 import com.example.myapplication.view.UserProductsScreen
 import com.example.myapplication.viewmodel.MainViewModel
+import com.example.myapplication.viewmodel.ProfileViewModel
 
 @Composable
 fun IBuyBottomBar(
@@ -54,7 +57,6 @@ fun IBuyBottomBar(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Tab Home
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.clickable { onSelectTab("HOME") }
@@ -66,7 +68,6 @@ fun IBuyBottomBar(
                 )
             }
 
-            // Tab centrale Vendi (+)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.clickable { onSelectTab("SELL") }
@@ -86,7 +87,6 @@ fun IBuyBottomBar(
                 }
             }
 
-            // Tab Profilo
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.clickable { onSelectTab("PROFILE") }
@@ -102,7 +102,7 @@ fun IBuyBottomBar(
     }
 }
 @Composable
-fun MyApp(mainViewModel: MainViewModel){
+fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel){
     val sessionState = mainViewModel.sessionState
     when {
         // controllo datastore e registro utente
@@ -133,6 +133,9 @@ fun MyApp(mainViewModel: MainViewModel){
 
         // sessione ok
         sessionState.isSessionReady -> {
+            LaunchedEffect(Unit) {
+                profileViewModel.loadProfile()
+            }
             val page = mainViewModel.currentPage
             Scaffold(
                 bottomBar = {
@@ -156,13 +159,19 @@ fun MyApp(mainViewModel: MainViewModel){
                             }
                         )
                         "SELL" -> SellScreen(
-                            onSellingClick = { mainViewModel.goTo("SELL_COMPLETED") }
+                            onSellingClick = { mainViewModel.goTo("SELL_COMPLETED") },
+                            onModifyProfileClick = { mainViewModel.goTo("EDIT_PROFILE") }
                         )
                         "PROFILE" -> ProfileScreen(
-                            onEditClick = { mainViewModel.goTo("EDIT_PROFILE") },
+                            profileViewModel = profileViewModel,
+                            onEditClick = {
+                                profileViewModel.prepareForm()
+                                mainViewModel.goTo("EDIT_PROFILE")
+                            },
                             onMyProductsClick = { mainViewModel.goTo("USER_PRODUCTS") }
                         )
                         "EDIT_PROFILE" -> ModifyProfileScreen(
+                            profileViewModel = profileViewModel,
                             onBackClick = { mainViewModel.goBack() }
                         )
                         "PRODUCT_DETAIL" -> {
@@ -170,7 +179,8 @@ fun MyApp(mainViewModel: MainViewModel){
                             if (product != null) {
                                 ProductDetailScreen(
                                     product = product,
-                                    onBackClick = { mainViewModel.goBack() }
+                                    onBackClick = { mainViewModel.goBack() },
+                                    onModifyProfileClick = { mainViewModel.goTo("EDIT_PROFILE")}
                                 )
                             }
                         }

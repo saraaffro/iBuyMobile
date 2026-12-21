@@ -13,7 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,31 +24,25 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.ui.theme.IBuyColors
+import com.example.myapplication.viewmodel.ProfileViewModel
 
 @Composable
 fun ModifyProfileScreen(
+    profileViewModel: ProfileViewModel,
     onBackClick: () -> Unit,
-    onSaveClick: () -> Unit = onBackClick,
-    onChangePhotoClick: () -> Unit = {},
-    onViewSellerTermsClick: () -> Unit = {},
-    onViewBuyerTermsClick: () -> Unit = {}
+    onChangePhotoClick: () -> Unit = {}
 ) {
-    // Stati locali temporanei (poi verranno spostati nel ProfileViewModel)
-    var firstName by remember { mutableStateOf("Giulia") }
-    var lastName by remember { mutableStateOf("Bianchi") }
-    var phone by remember { mutableStateOf("+39 333 1234567") }
+    val form = profileViewModel.form
+    val user = profileViewModel.profile
+    val isSaving = profileViewModel.isSaving
+    val error = profileViewModel.error
+    val sellerAccepted = user?.sellerTermsAccepted == true
+    val buyerAccepted = user?.buyerTermsAccepted == true
 
-    var cardNumber by remember { mutableStateOf("4821") }
-    var cardHolder by remember { mutableStateOf("Giulia Bianchi") }
-    var cardExpiry by remember { mutableStateOf("08/28") }
-    var cardCvv by remember { mutableStateOf("") }
-    var iban by remember { mutableStateOf("IT00A12345") }
 
-    var street by remember { mutableStateOf("Via Roma 12") }
-    var zipCode by remember { mutableStateOf("20100") }
-    var province by remember { mutableStateOf("MI") }
-    var city by remember { mutableStateOf("Milano") }
-    var country by remember { mutableStateOf("Italia") }
+    val initials = "${form.firstName.firstOrNull() ?: ""}${form.lastName.firstOrNull() ?: ""}"
+        .uppercase()
+        .ifBlank { "?" }
 
     Column(
         modifier = Modifier
@@ -57,7 +51,6 @@ fun ModifyProfileScreen(
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        // TOP BAR con tasto Indietro
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -91,7 +84,6 @@ fun ModifyProfileScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // CARD FOTO PROFILO
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -110,7 +102,7 @@ fun ModifyProfileScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "${firstName.firstOrNull() ?: ""}${lastName.firstOrNull() ?: ""}".uppercase(),
+                        text = initials,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -161,57 +153,65 @@ fun ModifyProfileScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // DATI PERSONALI
         EditSectionCard(title = "Dati personali", icon = Icons.Rounded.Person) {
             EditTextField(
                 label = "Nome (max 15)",
-                value = firstName,
-                onValueChange = { if (it.length <= 15) firstName = it }
+                value = form.firstName,
+                onValueChange = { if (it.length <= 15) profileViewModel.updateForm(form.copy(firstName = it)) }
             )
             EditTextField(
                 label = "Cognome (max 15)",
-                value = lastName,
-                onValueChange = { if (it.length <= 15) lastName = it }
+                value = form.lastName,
+                onValueChange = { if (it.length <= 15) profileViewModel.updateForm(form.copy(lastName = it)) }
             )
             EditTextField(
                 label = "Cellulare (obbligatorio per vendere)",
-                value = phone,
-                onValueChange = { phone = it },
+                value = form.phoneNumber,
+                onValueChange = { profileViewModel.updateForm(form.copy(phoneNumber = it)) },
                 keyboardType = KeyboardType.Phone
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // PAGAMENTO E ACCREDITO
         EditSectionCard(title = "Pagamento e accredito", icon = Icons.Rounded.CreditCard) {
             EditTextField(
-                label = "Numero carta (4 cifre)",
-                value = cardNumber,
-                onValueChange = { if (it.length <= 4) cardNumber = it },
+                label = "Numero carta",
+                value = form.cardNumber,
+                onValueChange = { profileViewModel.updateForm(form.copy(cardNumber = it)) },
                 keyboardType = KeyboardType.Number
             )
             EditTextField(
                 label = "Intestatario carta",
-                value = cardHolder,
-                onValueChange = { cardHolder = it }
+                value = form.cardholderName,
+                onValueChange = { profileViewModel.updateForm(form.copy(cardholderName = it)) }
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(modifier = Modifier.weight(1f)) {
                     EditTextField(
-                        label = "Scadenza (MM/AA)",
-                        value = cardExpiry,
-                        onValueChange = { if (it.length <= 5) cardExpiry = it },
-                        keyboardType = KeyboardType.Number
+                        label = "Mese (1-12)",
+                        value = form.expirationMonth,
+                        onValueChange = { if (it.length <= 2) profileViewModel.updateForm(form.copy(expirationMonth = it)) },
+                        keyboardType = KeyboardType.Number,
+                        placeholder = "08"
                     )
                 }
                 Box(modifier = Modifier.weight(1f)) {
                     EditTextField(
-                        label = "CVV (3 cifre)",
-                        value = cardCvv,
-                        onValueChange = { if (it.length <= 3) cardCvv = it },
+                        label = "Anno",
+                        value = form.expirationYear,
+                        onValueChange = { if (it.length <= 4) profileViewModel.updateForm(form.copy(expirationYear = it)) },
                         keyboardType = KeyboardType.Number,
-                        placeholder = "•••"
+                        placeholder = "2028"
+                    )
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    EditTextField(
+                        label = "CVV",
+                        value = form.securityCode,
+                        onValueChange = { if (it.length <= 3) profileViewModel.updateForm(form.copy(securityCode = it)) },
+                        keyboardType = KeyboardType.Number,
+                        placeholder = "123"
                     )
                 }
             }
@@ -221,57 +221,55 @@ fun ModifyProfileScreen(
             )
             EditTextField(
                 label = "IBAN (10 caratteri)",
-                value = iban,
-                onValueChange = { if (it.length <= 10) iban = it.uppercase() }
+                value = form.payoutIban,
+                onValueChange = { if (it.length <= 10) profileViewModel.updateForm(form.copy(payoutIban = it.uppercase())) }
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // INDIRIZZO DI SPEDIZIONE
         EditSectionCard(title = "Indirizzo di spedizione", icon = Icons.Rounded.LocationOn) {
             EditTextField(
                 label = "Via e numero civico",
-                value = street,
-                onValueChange = { street = it }
+                value = form.street,
+                onValueChange = { profileViewModel.updateForm(form.copy(street = it)) }
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(modifier = Modifier.weight(1f)) {
                     EditTextField(
                         label = "CAP",
-                        value = zipCode,
-                        onValueChange = { if (it.length <= 5) zipCode = it },
+                        value = form.postalCode,
+                        onValueChange = { if (it.length <= 5) profileViewModel.updateForm(form.copy(postalCode = it)) },
                         keyboardType = KeyboardType.Number
                     )
                 }
                 Box(modifier = Modifier.weight(1f)) {
                     EditTextField(
                         label = "Provincia",
-                        value = province,
-                        onValueChange = { if (it.length <= 2) province = it.uppercase() }
+                        value = form.province,
+                        onValueChange = { if (it.length <= 2) profileViewModel.updateForm(form.copy(province = it.uppercase())) }
                     )
                 }
             }
             EditTextField(
                 label = "Città",
-                value = city,
-                onValueChange = { city = it }
+                value = form.city,
+                onValueChange = { profileViewModel.updateForm(form.copy(city = it)) }
             )
             EditTextField(
                 label = "Stato",
-                value = country,
-                onValueChange = { country = it }
+                value = form.country,
+                onValueChange = { profileViewModel.updateForm(form.copy(country = it)) }
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // CONDIZIONI D'USO
         EditSectionCard(title = "Condizioni d'uso", icon = Icons.Rounded.Description) {
             EditTermsRow(
                 title = "Condizioni del venditore",
-                accepted = true,
-                onViewClick = onViewSellerTermsClick
+                accepted = sellerAccepted,
+                onViewClick = { profileViewModel.openTerms("seller") }
             )
             HorizontalDivider(
                 color = IBuyColors.Border,
@@ -279,35 +277,124 @@ fun ModifyProfileScreen(
             )
             EditTermsRow(
                 title = "Condizioni del compratore",
-                accepted = false,
-                onViewClick = onViewBuyerTermsClick
+                accepted = buyerAccepted,
+                onViewClick = { profileViewModel.openTerms("buyer") }
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (error != null) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = IBuyColors.WarningBg
+            ) {
+                Text(
+                    text = error,
+                    color = IBuyColors.WarningText,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        }
 
         Button(
-            onClick = onSaveClick,
+            onClick = { profileViewModel.saveProfile(onSuccess = onBackClick) },
+            enabled = !isSaving,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = IBuyColors.SageDark)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Check,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Salva modifiche",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            if (isSaving) {
+                CircularProgressIndicator(
+                    color = Color.White,
+                    modifier = Modifier.size(22.dp),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Salva modifiche",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+    }
+
+    // POPUP PER LEGGERE E ACCETTARE LE CONDIZIONI D'USO
+    val openedType = profileViewModel.openedTermsType
+    if (openedType != null) {
+        val isAlreadyAccepted = if (openedType == "seller") sellerAccepted else buyerAccepted
+        val dialogTitle = if (openedType == "seller") {
+            "Condizioni del venditore"
+        } else {
+            "Condizioni del compratore"
+        }
+
+        AlertDialog(
+            onDismissRequest = { profileViewModel.closeTerms() },
+            containerColor = IBuyColors.Surface,
+            title = {
+                Text(
+                    text = dialogTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = IBuyColors.TextPrimary
+                )
+            },
+            text = {
+                if (profileViewModel.isLoadingTerms) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = IBuyColors.SageDark)
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 320.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            text = profileViewModel.termsText.orEmpty(),
+                            fontSize = 14.sp,
+                            color = IBuyColors.TextSecondary
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                if (!isAlreadyAccepted && !profileViewModel.isLoadingTerms) {
+                    Button(
+                        onClick = { profileViewModel.acceptOpenedTerms() },
+                        enabled = !isSaving,
+                        colors = ButtonDefaults.buttonColors(containerColor = IBuyColors.SageDark)
+                    ) {
+                        Text(if (isSaving) "Salvataggio..." else "Accetta")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { profileViewModel.closeTerms() }) {
+                    Text("Chiudi", color = IBuyColors.SageDark)
+                }
+            }
+        )
     }
 }
 

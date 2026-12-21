@@ -3,7 +3,7 @@ package com.example.myapplication.data.remote
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class PaymentCardDto(
+data class PaymentCard(
     val number: String,
     val cardholderName: String,
     val expirationMonth: Int,
@@ -12,7 +12,7 @@ data class PaymentCardDto(
 )
 
 @Serializable
-data class ShippingAddressDto(
+data class ShippingAddress(
     val street: String,
     val postalCode: String,
     val city: String,
@@ -28,8 +28,8 @@ data class UserProfile(
     val profilePicture: String? = null,
     val phoneNumber: String? = null,
     val payoutIban: String? = null,
-    val paymentCard: PaymentCardDto? = null,
-    val shippingAddress: ShippingAddressDto? = null,
+    val paymentCard: PaymentCard? = null,
+    val shippingAddress: ShippingAddress? = null,
     val buyerTermsAccepted: Boolean = false,
     val sellerTermsAccepted: Boolean = false
 )
@@ -41,8 +41,8 @@ data class UpdateProfileRequest(
     val profilePicture: String? = null,
     val phoneNumber: String? = null,
     val payoutIban: String? = null,
-    val paymentCard: PaymentCardDto? = null,
-    val shippingAddress: ShippingAddressDto? = null,
+    val paymentCard: PaymentCard? = null,
+    val shippingAddress: ShippingAddress? = null,
     val buyerTermsAccepted: Boolean? = null,
     val sellerTermsAccepted: Boolean? = null
 )
