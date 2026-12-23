@@ -103,7 +103,7 @@ fun IBuyBottomBar(
     }
 }
 @Composable
-fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel,  homeViewModel: HomeViewModel){
+fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel, homeViewModel: HomeViewModel, sellViewModel: SellViewModel){
     val sessionState = mainViewModel.sessionState
     when {
         // controllo datastore e registro utente
@@ -162,9 +162,19 @@ fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel,  hom
                             }
                         )
                         "SELL" -> SellScreen(
-                            onSellingClick = { mainViewModel.goTo("SELL_COMPLETED") },
-                            onModifyProfileClick = { mainViewModel.goTo("EDIT_PROFILE") }
-                        )
+                            sellViewModel = sellViewModel,
+                            canSell = profileViewModel.canSell,
+                            categories = mainViewModel.categories,
+                            onModifyProfileClick = {
+                                profileViewModel.prepareForm()
+                                mainViewModel.goTo("EDIT_PROFILE")
+                            },
+                            onPublishSuccess = {
+                                homeViewModel.loadProducts()
+                                profileViewModel.loadMyProducts()
+                                mainViewModel.goTo("SELL_COMPLETED")
+                            }
+                            )
                         "PROFILE" -> ProfileScreen(
                             profileViewModel = profileViewModel,
                             onEditClick = {
@@ -183,9 +193,7 @@ fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel,  hom
                         "PRODUCT_DETAIL" -> {
                             val product = mainViewModel.selectedProduct
                             val user = profileViewModel.profile
-                            val canBuy = !user?.paymentCard?.number.isNullOrBlank() &&
-                                    !user?.shippingAddress?.street.isNullOrBlank() &&
-                                    user?.buyerTermsAccepted == true
+                            val canBuy = profileViewModel.canBuy
 
                             if (product != null) {
                                 ProductDetailScreen(

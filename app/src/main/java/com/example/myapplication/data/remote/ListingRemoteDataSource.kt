@@ -11,7 +11,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
-
+import io.ktor.client.statement.bodyAsText
 class ListingRemoteDataSource {
 
     // GET /listings
@@ -120,7 +120,8 @@ class ListingRemoteDataSource {
                 Log.d("LISTINGREMOTEDATASOURCE", "createListing OK: creato id=${body.id}")
                 body
             } else {
-                Log.e("LISTINGREMOTEDATASOURCE", "Errore HTTP createListing: ${response.status.value}")
+                val errorBody = response.bodyAsText()
+                Log.e("LISTINGREMOTEDATASOURCE", "Errore HTTP createListing: ${response.status.value} -> $errorBody")
                 null
             }
         } catch (e: Exception) {

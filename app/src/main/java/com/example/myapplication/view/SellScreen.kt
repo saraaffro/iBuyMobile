@@ -20,7 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,22 +30,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.myapplication.data.remote.Category
 import com.example.myapplication.ui.theme.IBuyColors
 
 @Composable
 fun SellScreen(
-    onSellingClick: () -> Unit,
+    sellViewModel: SellViewModel,
+    onPublishSuccess: () -> Unit,
     onAddImageClick: () -> Unit = {},
     onModifyProfileClick: () -> Unit,
     canSell: Boolean = false,
-    categories: List<String> = listOf("Elettronica", "Casa", "Abbigliamento", "Sport", "Libri", "Altro")
+    categories: List<Category> = emptyList()
 ) {
-    // Stati locali temporanei (poi verranno spostati in SellViewModel)
-    var title by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf(categories.firstOrNull() ?: "") }
-    var price by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var deliveryMethod by remember { mutableStateOf("A MANO") }
+    val form = sellViewModel.form
+    val isPublishing = sellViewModel.isPublishing
+    val error = sellViewModel.error
 
     Column(
         modifier = Modifier
@@ -54,7 +53,6 @@ fun SellScreen(
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        // HEADER
         Text(
             text = "Nuova inserzione",
             fontSize = 28.sp,
@@ -70,7 +68,6 @@ fun SellScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // BOX FOTO
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -117,7 +114,7 @@ fun SellScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // SEZIONE DETTAGLI PRODOTTO
+        // DETTAGLI PRODOTTO
         SellSectionHeader(title = "Dettagli prodotto", icon = Icons.Rounded.Sell)
         Spacer(modifier = Modifier.height(6.dp))
         Surface(
@@ -128,10 +125,12 @@ fun SellScreen(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 // Titolo
-                FormLabel(label = "Titolo", hint = "${title.length}/30")
+                FormLabel(label = "Titolo", hint = "${form.title.length}/30")
                 SellTextField(
-                    value = title,
-                    onValueChange = { if (it.length <= 30) title = it },
+                    value = form.title,
+                    onValueChange = {
+                        if (it.length <= 30) sellViewModel.updateForm(form.copy(title = it))
+                    },
                     placeholder = "Es. Bici da città vintage"
                 )
 
@@ -144,7 +143,7 @@ fun SellScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(categories) { category ->
-                        val isSelected = category == selectedCategory
+                        val isSelected = category.id == form.categoryId
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = if (isSelected) IBuyColors.SageDark else IBuyColors.Background,
@@ -154,10 +153,10 @@ fun SellScreen(
                             ),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .clickable { selectedCategory = category }
+                                .clickable { sellViewModel.updateForm(form.copy(categoryId = category.id)) }
                         ) {
                             Text(
-                                text = category,
+                                text = category.name,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isSelected) Color.White else IBuyColors.TextPrimary,
@@ -172,10 +171,10 @@ fun SellScreen(
                 // Prezzo
                 FormLabel(label = "Prezzo")
                 OutlinedTextField(
-                    value = price,
+                    value = form.price,
                     onValueChange = { newValue ->
                         if (newValue.all { it.isDigit() || it == '.' || it == ',' }) {
-                            price = newValue
+                            sellViewModel.updateForm(form.copy(price = newValue))
                         }
                     },
                     singleLine = true,
@@ -196,10 +195,12 @@ fun SellScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Descrizione
-                FormLabel(label = "Descrizione (opzionale)", hint = "${description.length}/1000")
+                FormLabel(label = "Descrizione (opzionale)", hint = "${form.description.length}/1000")
                 OutlinedTextField(
-                    value = description,
-                    onValueChange = { if (it.length <= 1000) description = it },
+                    value = form.description,
+                    onValueChange = {
+                        if (it.length <= 1000) sellViewModel.updateForm(form.copy(description = it))
+                    },
                     placeholder = {
                         Text(
                             "Descrivi condizioni, dimensioni o dettagli utili...",
@@ -217,7 +218,7 @@ fun SellScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // MODALITÀ DI CONSEGNA
+        // CONSEGNA
         SellSectionHeader(title = "Modalità di consegna", icon = Icons.Rounded.LocalShipping)
         Spacer(modifier = Modifier.height(6.dp))
         Row(
@@ -228,23 +229,23 @@ fun SellScreen(
                 title = "A mano",
                 subtitle = "Ritiro in zona",
                 icon = Icons.Rounded.LocationOn,
-                selected = deliveryMethod == "A MANO",
-                onClick = { deliveryMethod = "A MANO" },
+                selected = form.deliveryMethod == "pickup",
+                onClick = { sellViewModel.updateForm(form.copy(deliveryMethod = "pickup")) },
                 modifier = Modifier.weight(1f)
             )
             DeliveryOptionCard(
                 title = "Per posta",
                 subtitle = "Spedizione",
                 icon = Icons.Rounded.LocalShipping,
-                selected = deliveryMethod == "PER POSTA",
-                onClick = { deliveryMethod = "PER POSTA" },
+                selected = form.deliveryMethod != "pickup",
+                onClick = { sellViewModel.updateForm(form.copy(deliveryMethod = "mail")) },
                 modifier = Modifier.weight(1f)
             )
         }
 
         // CARD POSIZIONE se consegna a mano
         AnimatedVisibility(
-            visible = deliveryMethod == "A MANO",
+            visible = form.deliveryMethod == "pickup",
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut()
         ) {
@@ -356,6 +357,13 @@ fun SellScreen(
                             fontSize = 13.sp,
                             color = IBuyColors.WarningText
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Inserisci foto profilo, cellulare, IBAN e accetta le condizioni del venditore.",
+                            fontSize = 12.sp,
+                            color = IBuyColors.WarningText
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                         Button(
                             onClick = onModifyProfileClick,
                             shape = RoundedCornerShape(12.dp),
@@ -382,33 +390,59 @@ fun SellScreen(
             }
         }
 
+        // EVENTUALE ERRORE DI VALIDAZIONE O DI RETE
+        if (error != null) {
+            Spacer(modifier = Modifier.height(14.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = IBuyColors.WarningBg
+            ) {
+                Text(
+                    text = error,
+                    color = IBuyColors.WarningText,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = onSellingClick,
-            enabled = canSell,
+            onClick = { sellViewModel.publishListing(onSuccess = onPublishSuccess) },
+            enabled = canSell && !isPublishing,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = IBuyColors.SageDark)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Publish,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Pubblica inserzione",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            if (isPublishing) {
+                CircularProgressIndicator(
+                    color = Color.White,
+                    modifier = Modifier.size(22.dp),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Publish,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Pubblica inserzione",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
     }
 }
+
 
 @Composable
 private fun SellSectionHeader(title: String, icon: ImageVector) {

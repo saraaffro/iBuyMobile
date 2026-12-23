@@ -76,6 +76,31 @@ class ProfileViewModel(
     var mySoldIds by mutableStateOf<List<Int>>(emptyList())
         private set
 
+    val canSell: Boolean
+        get() {
+            val user = profile
+            return !user?.phoneNumber.isNullOrBlank() &&
+                    !user?.profilePicture.isNullOrBlank() &&
+                    !user?.payoutIban.isNullOrBlank() &&
+                    user?.sellerTermsAccepted == true
+        }
+
+    val canBuy: Boolean
+        get() {
+            val user = profile
+            return !user?.paymentCard?.number.isNullOrBlank() &&
+                    !user?.shippingAddress?.street.isNullOrBlank() &&
+                    user?.buyerTermsAccepted == true
+        }
+
+    // foto profilo temporanea
+    private val placeholderProfilePicBase64 =
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+
+    // validazione iban e carta
+    private val ibanRegex = Regex("^[A-Z]{2}[0-9]{2}[A-Z][0-9]{5}$")
+    private val cardNumberRegex = Regex("^[0-9]{4}$")
+    private val cvvRegex = Regex("^[0-9]{3}$")
     fun loadProfile() {
         viewModelScope.launch {
             isLoading = true
@@ -151,31 +176,78 @@ class ProfileViewModel(
                 null
             }
 
+            // --- Controllo IBAN ---
+// Togliamo eventuali spazi e convertiamo in maiuscolo (es. "it00a12345" -> "IT00A12345")
+            val cleanIban = form.payoutIban.trim().uppercase()
+            val validIban = if (cleanIban.isNotBlank()) {
+                if (!ibanRegex.matches(cleanIban)) {
+                    error = "IBAN non valido: usa 10 caratteri (2 lettere, 2 cifre, 1 lettera, 5 cifre, es. IT00A12345)."
+                    return@launch
+                }
+                cleanIban
+            } else {
+                // Se il campo è vuoto mandiamo null (il server non lo tocca)
+                null
+            }
+
+// --- Controllo Carta di credito ---
             val hasAnyCardField = form.cardNumber.isNotBlank() ||
                     form.cardholderName.isNotBlank() ||
                     form.expirationMonth.isNotBlank() ||
                     form.expirationYear.isNotBlank() ||
                     form.securityCode.isNotBlank()
 
-            val paymentCard = if (hasAnyCardField) {
-                val month = form.expirationMonth.trim().toIntOrNull()
-                val year = form.expirationYear.trim().toIntOrNull()
 
-                if (form.cardNumber.isBlank() || form.cardholderName.isBlank() ||
-                    month == null || month !in 1..12 || year == null
-                ) {
-                    error = "Per salvare la carta inserisci numero, intestatario, mese e anno."
+            val savedCard = profile?.paymentCard
+            val cardChanged = form.cardNumber.trim() != savedCard?.number.orEmpty() ||
+                    form.cardholderName.trim() != savedCard?.cardholderName.orEmpty() ||
+                    form.expirationMonth.trim() != savedCard?.expirationMonth?.toString().orEmpty() ||
+                    form.expirationYear.trim() != savedCard?.expirationYear?.toString().orEmpty() ||
+                    form.securityCode.trim() != savedCard?.securityCode.orEmpty()
+
+            val paymentCard = if (hasAnyCardField && cardChanged) {
+                val cleanNumber = form.cardNumber.trim()
+                val cleanHolder = form.cardholderName.trim()
+                val cleanMonth = form.expirationMonth.trim()
+                val cleanYear = form.expirationYear.trim()
+                val cleanCvv = form.securityCode.trim()
+
+                if (!cardNumberRegex.matches(cleanNumber)) {
+                    error = "Il numero della carta deve essere di esattamente 4 cifre."
+                    return@launch
+                }
+
+                if (cleanHolder.isBlank()) {
+                    error = "Inserisci il nome dell'intestatario della carta."
+                    return@launch
+                }
+
+                val month = cleanMonth.toIntOrNull()
+                if (month == null || month !in 1..12) {
+                    error = "Inserisci un mese di scadenza valido (da 1 a 12)."
+                    return@launch
+                }
+
+                val year = cleanYear.toIntOrNull()
+                if (year == null || cleanYear.length != 4) {
+                    error = "Inserisci un anno di scadenza a 4 cifre (es. 2028)."
+                    return@launch
+                }
+
+                if (!cvvRegex.matches(cleanCvv)) {
+                    error = "Il codice segreto (CVV) deve essere di esattamente 3 cifre."
                     return@launch
                 }
 
                 PaymentCard(
-                    number = form.cardNumber.trim(),
-                    cardholderName = form.cardholderName.trim(),
+                    number = cleanNumber,
+                    cardholderName = cleanHolder,
                     expirationMonth = month,
                     expirationYear = year,
-                    securityCode = form.securityCode.trim().takeIf { it.isNotBlank() }
+                    securityCode = cleanCvv
                 )
             } else {
+
                 null
             }
 
@@ -183,14 +255,15 @@ class ProfileViewModel(
             `.takeIf { it.isNotBlank() }` trasforma una stringa vuota in null,
             così i campi lasciati vuoti non sovrascrivono nulla sul server
              */
-            val request = UpdateProfileRequest(
-                firstName = form.firstName.trim().takeIf { it.isNotBlank() },
-                lastName = form.lastName.trim().takeIf { it.isNotBlank() },
-                phoneNumber = form.phoneNumber.trim().takeIf { it.isNotBlank() },
-                payoutIban = form.payoutIban.trim().takeIf { it.isNotBlank() },
-                paymentCard = paymentCard,
-                shippingAddress = shippingAddress
-            )
+        val request = UpdateProfileRequest(
+            firstName = form.firstName.trim().takeIf { it.isNotBlank() },
+            lastName = form.lastName.trim().takeIf { it.isNotBlank() },
+            profilePicture = profile?.profilePicture ?: placeholderProfilePicBase64,
+            phoneNumber = form.phoneNumber.trim().takeIf { it.isNotBlank() },
+            payoutIban = validIban,
+            paymentCard = paymentCard,
+            shippingAddress = shippingAddress
+        )
 
             // INVIO AL SERVER
             isSaving = true

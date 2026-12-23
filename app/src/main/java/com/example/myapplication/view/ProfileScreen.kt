@@ -95,8 +95,8 @@ fun ProfileScreen(
 
             val sellerAccepted = user?.sellerTermsAccepted == true
             val buyerAccepted = user?.buyerTermsAccepted == true
-            val canSell = !user?.phoneNumber.isNullOrBlank() && sellerAccepted
-            val canBuy = !user?.paymentCard?.number.isNullOrBlank() && !user?.shippingAddress?.street.isNullOrBlank() && buyerAccepted
+            val canSell = profileViewModel.canSell
+            val canBuy = profileViewModel.canBuy
 
             Column(
                 modifier = Modifier

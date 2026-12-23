@@ -174,24 +174,35 @@ fun ModifyProfileScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // PAGAMENTO E ACCREDITO
         EditSectionCard(title = "Pagamento e accredito", icon = Icons.Rounded.CreditCard) {
             EditTextField(
-                label = "Numero carta",
+                label = "Numero carta (4 cifre)",
                 value = form.cardNumber,
-                onValueChange = { profileViewModel.updateForm(form.copy(cardNumber = it)) },
-                keyboardType = KeyboardType.Number
+                onValueChange = {
+                    if (it.length <= 4 && it.all { c -> c.isDigit() }) {
+                        profileViewModel.updateForm(form.copy(cardNumber = it))
+                    }
+                },
+                keyboardType = KeyboardType.Number,
+                placeholder = "4821"
             )
             EditTextField(
                 label = "Intestatario carta",
                 value = form.cardholderName,
-                onValueChange = { profileViewModel.updateForm(form.copy(cardholderName = it)) }
+                onValueChange = { profileViewModel.updateForm(form.copy(cardholderName = it)) },
+                placeholder = "Mario Rossi"
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(modifier = Modifier.weight(1f)) {
                     EditTextField(
                         label = "Mese (1-12)",
                         value = form.expirationMonth,
-                        onValueChange = { if (it.length <= 2) profileViewModel.updateForm(form.copy(expirationMonth = it)) },
+                        onValueChange = {
+                            if (it.length <= 2 && it.all { c -> c.isDigit() }) {
+                                profileViewModel.updateForm(form.copy(expirationMonth = it))
+                            }
+                        },
                         keyboardType = KeyboardType.Number,
                         placeholder = "08"
                     )
@@ -200,16 +211,24 @@ fun ModifyProfileScreen(
                     EditTextField(
                         label = "Anno",
                         value = form.expirationYear,
-                        onValueChange = { if (it.length <= 4) profileViewModel.updateForm(form.copy(expirationYear = it)) },
+                        onValueChange = {
+                            if (it.length <= 4 && it.all { c -> c.isDigit() }) {
+                                profileViewModel.updateForm(form.copy(expirationYear = it))
+                            }
+                        },
                         keyboardType = KeyboardType.Number,
                         placeholder = "2028"
                     )
                 }
                 Box(modifier = Modifier.weight(1f)) {
                     EditTextField(
-                        label = "CVV",
+                        label = "CVV (3 cifre)",
                         value = form.securityCode,
-                        onValueChange = { if (it.length <= 3) profileViewModel.updateForm(form.copy(securityCode = it)) },
+                        onValueChange = {
+                            if (it.length <= 3 && it.all { c -> c.isDigit() }) {
+                                profileViewModel.updateForm(form.copy(securityCode = it))
+                            }
+                        },
                         keyboardType = KeyboardType.Number,
                         placeholder = "123"
                     )
@@ -222,7 +241,12 @@ fun ModifyProfileScreen(
             EditTextField(
                 label = "IBAN (10 caratteri)",
                 value = form.payoutIban,
-                onValueChange = { if (it.length <= 10) profileViewModel.updateForm(form.copy(payoutIban = it.uppercase())) }
+                onValueChange = {
+                    if (it.length <= 10 && it.all { c -> c.isLetterOrDigit() }) {
+                        profileViewModel.updateForm(form.copy(payoutIban = it.uppercase()))
+                    }
+                },
+                placeholder = "IT00A12345"
             )
         }
 

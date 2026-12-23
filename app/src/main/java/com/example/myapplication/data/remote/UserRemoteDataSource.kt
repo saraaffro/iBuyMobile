@@ -10,6 +10,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.Serializable
+import io.ktor.client.statement.bodyAsText
 
 @Serializable
 data class RegisterResponse(
@@ -77,7 +78,8 @@ class UserRemoteDataSource {
                 Log.d("USERDATASOURCE", "updateMyProfile OK: $body")
                 body
             } else {
-                Log.e("USERDATASOURCE", "Errore HTTP updateMyProfile: ${response.status.value}")
+                val errorBody = response.bodyAsText()
+                Log.e("USERDATASOURCE", "Errore HTTP updateMyProfile: ${response.status.value} -> $errorBody")
                 null
             }
         } catch (e: Exception) {
