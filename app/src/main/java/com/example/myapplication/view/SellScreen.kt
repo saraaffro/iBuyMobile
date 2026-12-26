@@ -359,7 +359,7 @@ fun SellScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Inserisci foto profilo, cellulare, IBAN e accetta le condizioni del venditore.",
+                            text = "Inserisci nome, cognome, foto profilo, cellulare, IBAN e accetta le condizioni del venditore.",
                             fontSize = 12.sp,
                             color = IBuyColors.WarningText
                         )

@@ -22,13 +22,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,18 +45,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.data.local.ListingEntity
 import com.example.myapplication.ui.theme.IBuyColors
-import com.example.myapplication.view.PickupMap
+import com.example.myapplication.viewmodel.ItemViewModel
 import java.util.Locale
 
 @Composable
 fun ProductDetailScreen(
     product: ListingEntity,
+    itemViewModel: ItemViewModel,
     onBackClick: () -> Unit,
-    onBuyClick: () -> Unit = {},
+    onBuyClick: () -> Unit,
+    onWithdrawSuccess: () -> Unit,
     onModifyProfileClick: () -> Unit,
-    canBuy: Boolean = false
+    canBuy: Boolean = false,
+    isOwnProduct: Boolean = false,
+    isSold: Boolean = false
 ) {
     val isPickup = product.deliveryMethod.equals("pickup", ignoreCase = true)
+    val isActionLoading = itemViewModel.isActionLoading
+    val actionError = itemViewModel.actionError
 
     Column(
         modifier = Modifier
@@ -238,78 +248,184 @@ fun ProductDetailScreen(
             }
         }
 
-        // AVVISO PREREQUISITI ACQUIRENTE
-        if (!canBuy) {
+        if (actionError != null) {
             Spacer(modifier = Modifier.height(14.dp))
             Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable(onClick = onModifyProfileClick),
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
                 color = IBuyColors.WarningBg
             ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Warning,
-                        contentDescription = null,
-                        tint = IBuyColors.WarningText,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Profilo acquirente incompleto",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = IBuyColors.WarningText
-                        )
-                        Button(
-                            onClick = onModifyProfileClick,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = IBuyColors.WarningText,
-                                contentColor = Color.White
-                            ),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                        ) {
-                            Text(
-                                text = "Completa profilo",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
+                Text(
+                    text = actionError,
+                    color = IBuyColors.WarningText,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(12.dp)
+                )
             }
         }
 
+        Spacer(modifier = Modifier.height(18.dp))
 
-        Spacer(modifier = Modifier.height(24.dp))
+        when {
+            // se prodotto già venduto
+            isSold -> {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = IBuyColors.SageLight
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = IBuyColors.SageDark,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Questo prodotto è già stato venduto",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = IBuyColors.SageDark
+                        )
+                    }
+                }
+            }
 
-        Button(
-            onClick = onBuyClick,
-            enabled = canBuy,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = IBuyColors.SageDark)
-        ) {
-            Text(
-                text = "Acquista ora",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            // se è una mia inserzione attiva -> posso solo ritirarla
+            isOwnProduct -> {
+                OutlinedButton(
+                    onClick = { itemViewModel.withdrawProduct(onSuccess = onWithdrawSuccess) },
+                    enabled = !isActionLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.5.dp, IBuyColors.WarningText),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = IBuyColors.WarningText
+                    )
+                ) {
+                    if (isActionLoading) {
+                        CircularProgressIndicator(
+                            color = IBuyColors.WarningText,
+                            modifier = Modifier.size(22.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Ritira annuncio",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+
+            // se annuncio di un altro utente -> controllo requisiti + acquisto
+            else -> {
+                if (!canBuy) {
+                    val missingInfoText = if (isPickup) {
+                        "Inserisci nome, cognome, carta di credito e accetta le condizioni del compratore."
+                    } else {
+                        "Inserisci nome, cognome, carta di credito, indirizzo di spedizione completo e accetta le condizioni del compratore."
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable(onClick = onModifyProfileClick),
+                        shape = RoundedCornerShape(16.dp),
+                        color = IBuyColors.WarningBg
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Warning,
+                                contentDescription = null,
+                                tint = IBuyColors.WarningText,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Profilo acquirente incompleto",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = IBuyColors.WarningText
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = missingInfoText,
+                                    fontSize = 12.sp,
+                                    color = IBuyColors.WarningText
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Button(
+                                    onClick = onModifyProfileClick,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = IBuyColors.WarningText,
+                                        contentColor = Color.White
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                                ) {
+                                    Text(
+                                        text = "Completa profilo",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+
+                Button(
+                    onClick = { itemViewModel.buyProduct(onSuccess = onBuyClick) },
+                    enabled = canBuy && !isActionLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = IBuyColors.SageDark)
+                ) {
+                    if (isActionLoading) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            modifier = Modifier.size(22.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            text = "Acquista ora",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))

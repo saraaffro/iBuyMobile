@@ -76,20 +76,39 @@ class ProfileViewModel(
     var mySoldIds by mutableStateOf<List<Int>>(emptyList())
         private set
 
+    val formattedShippingAddress: String
+        get() {
+            val addr = profile?.shippingAddress ?: return ""
+            return "${addr.street}, ${addr.postalCode} ${addr.city} (${addr.province}), ${addr.country}"
+        }
+
     val canSell: Boolean
         get() {
             val user = profile
-            return !user?.phoneNumber.isNullOrBlank() &&
+            return !user?.firstName.isNullOrBlank() &&
+                    !user?.lastName.isNullOrBlank() &&
                     !user?.profilePicture.isNullOrBlank() &&
+                    !user?.phoneNumber.isNullOrBlank() &&
                     !user?.payoutIban.isNullOrBlank() &&
                     user?.sellerTermsAccepted == true
+        }
+
+    val hasCompleteShippingAddress: Boolean
+        get() {
+            val addr = profile?.shippingAddress ?: return false
+            return !addr.street.isNullOrBlank() &&
+                    !addr.postalCode.isNullOrBlank() &&
+                    !addr.city.isNullOrBlank() &&
+                    !addr.province.isNullOrBlank() &&
+                    !addr.country.isNullOrBlank()
         }
 
     val canBuy: Boolean
         get() {
             val user = profile
-            return !user?.paymentCard?.number.isNullOrBlank() &&
-                    !user?.shippingAddress?.street.isNullOrBlank() &&
+            return !user?.firstName.isNullOrBlank() &&
+                    !user?.lastName.isNullOrBlank() &&
+                    !user?.paymentCard?.number.isNullOrBlank() &&
                     user?.buyerTermsAccepted == true
         }
 
@@ -119,6 +138,10 @@ class ProfileViewModel(
         }
     }
 
+    fun canBuyListing(deliveryMethod: String): Boolean {
+        if (!canBuy) return false
+        return if (deliveryMethod == "pickup") true else hasCompleteShippingAddress
+    }
 
     // copia i dati reali di profile dentro form per aggiornare il profilo
     fun prepareForm() {
@@ -142,7 +165,7 @@ class ProfileViewModel(
         error = null
     }
 
-    // vinee chiamata da ModifyProfileScreen ogni volta che l'utente digita una lettera
+    // viene chiamata da ModifyProfileScreen ogni volta che l'utente digita una lettera
     fun updateForm(updatedForm: ProfileFormState) {
         form = updatedForm
     }
@@ -176,8 +199,18 @@ class ProfileViewModel(
                 null
             }
 
-            // --- Controllo IBAN ---
-// Togliamo eventuali spazi e convertiamo in maiuscolo (es. "it00a12345" -> "IT00A12345")
+            val cleanFirstName = form.firstName.trim()
+            val cleanLastName = form.lastName.trim()
+
+            if (cleanFirstName.length > 15) {
+                error = "Il nome può contenere al massimo 15 caratteri."
+                return@launch
+            }
+            if (cleanLastName.length > 15) {
+                error = "Il cognome può contenere al massimo 15 caratteri."
+                return@launch
+            }
+
             val cleanIban = form.payoutIban.trim().uppercase()
             val validIban = if (cleanIban.isNotBlank()) {
                 if (!ibanRegex.matches(cleanIban)) {
@@ -186,11 +219,10 @@ class ProfileViewModel(
                 }
                 cleanIban
             } else {
-                // Se il campo è vuoto mandiamo null (il server non lo tocca)
+
                 null
             }
 
-// --- Controllo Carta di credito ---
             val hasAnyCardField = form.cardNumber.isNotBlank() ||
                     form.cardholderName.isNotBlank() ||
                     form.expirationMonth.isNotBlank() ||
@@ -256,8 +288,8 @@ class ProfileViewModel(
             così i campi lasciati vuoti non sovrascrivono nulla sul server
              */
         val request = UpdateProfileRequest(
-            firstName = form.firstName.trim().takeIf { it.isNotBlank() },
-            lastName = form.lastName.trim().takeIf { it.isNotBlank() },
+            firstName = cleanFirstName.takeIf { it.isNotBlank() },
+            lastName = cleanLastName.takeIf { it.isNotBlank() },
             profilePicture = profile?.profilePicture ?: placeholderProfilePicBase64,
             phoneNumber = form.phoneNumber.trim().takeIf { it.isNotBlank() },
             payoutIban = validIban,
@@ -334,7 +366,6 @@ class ProfileViewModel(
         viewModelScope.launch {
             isLoadingMyProducts = true
 
-            // Chiediamo ai due repository solo le liste di ID
             myActiveIds = listingRepository.getMyActiveListingIds()
             mySoldIds = purchaseRepository.getMySoldListingIds()
 
@@ -346,7 +377,8 @@ class ProfileViewModel(
     fun createItemViewModel(listingId: Int): ItemViewModel {
         return ItemViewModel(
             listingId = listingId,
-            listingRepository = listingRepository
+            listingRepository = listingRepository,
+            purchaseRepository = purchaseRepository
         )
     }
 }

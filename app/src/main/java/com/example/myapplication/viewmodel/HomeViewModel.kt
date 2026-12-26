@@ -6,10 +6,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myapplication.data.repository.ListingRepository
+import com.example.myapplication.data.repository.PurchaseRepository
 import kotlinx.coroutines.launch
 
 class HomeViewModel(
-    private val listingRepository: ListingRepository
+    private val listingRepository: ListingRepository,
+    private val purchaseRepository: PurchaseRepository
 ) : ViewModel() {
 
     var isLoading by mutableStateOf(true)
@@ -32,7 +34,8 @@ class HomeViewModel(
     fun createItemViewModel(listingId: Int): ItemViewModel {
         return ItemViewModel(
             listingId = listingId,
-            listingRepository = listingRepository
+            listingRepository = listingRepository,
+            purchaseRepository = purchaseRepository
         )
     }
 }

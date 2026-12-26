@@ -155,14 +155,24 @@ fun ModifyProfileScreen(
 
         EditSectionCard(title = "Dati personali", icon = Icons.Rounded.Person) {
             EditTextField(
-                label = "Nome (max 15)",
+                label = "Nome (max 15 caratteri)",
                 value = form.firstName,
-                onValueChange = { if (it.length <= 15) profileViewModel.updateForm(form.copy(firstName = it)) }
+                onValueChange = {
+                    if (it.length <= 15) {
+                        profileViewModel.updateForm(form.copy(firstName = it))
+                    }
+                },
+                placeholder = "Es. Mario"
             )
             EditTextField(
-                label = "Cognome (max 15)",
+                label = "Cognome (max 15 caratteri)",
                 value = form.lastName,
-                onValueChange = { if (it.length <= 15) profileViewModel.updateForm(form.copy(lastName = it)) }
+                onValueChange = {
+                    if (it.length <= 15) {
+                        profileViewModel.updateForm(form.copy(lastName = it))
+                    }
+                },
+                placeholder = "Es. Rossi"
             )
             EditTextField(
                 label = "Cellulare (obbligatorio per vendere)",

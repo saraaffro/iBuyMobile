@@ -39,7 +39,8 @@ import com.example.myapplication.view.UserProductsScreen
 import com.example.myapplication.viewmodel.HomeViewModel
 import com.example.myapplication.viewmodel.MainViewModel
 import com.example.myapplication.viewmodel.ProfileViewModel
-
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.myapplication.viewmodel.ItemViewModel
 @Composable
 fun IBuyBottomBar(
     currentPage: String,
@@ -192,31 +193,68 @@ fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel, home
                         )
                         "PRODUCT_DETAIL" -> {
                             val product = mainViewModel.selectedProduct
-                            val user = profileViewModel.profile
-                            val canBuy = profileViewModel.canBuy
 
                             if (product != null) {
+                                val itemViewModel: ItemViewModel = viewModel(
+                                    key = "listing_${product.id}",
+                                    initializer = { homeViewModel.createItemViewModel(product.id) }
+                                )
+                                val isOwnProduct = product.sellerId == profileViewModel.profile?.id
+                                val isSold = product.id in profileViewModel.mySoldIds
+
                                 ProductDetailScreen(
                                     product = product,
-                                    onBackClick = { mainViewModel.goBack() },
-                                    onBuyClick = { mainViewModel.goTo("PURCHASE") },
+                                    itemViewModel = itemViewModel,
+                                    canBuy = profileViewModel.canBuyListing(product.deliveryMethod),
+                                    isOwnProduct = isOwnProduct,
+                                    isSold = isSold,
+                                    onBackClick = {
+                                        itemViewModel.clearError()
+                                        mainViewModel.goBack()
+                                    },
+                                    onBuyClick = {
+                                        homeViewModel.loadProducts()
+                                        mainViewModel.goTo("PURCHASE")
+                                    },
+                                    onWithdrawSuccess = {
+                                        homeViewModel.loadProducts()
+                                        profileViewModel.loadMyProducts()
+                                        mainViewModel.goBack()
+                                    },
                                     onModifyProfileClick = {
+                                        itemViewModel.clearError()
                                         profileViewModel.prepareForm()
                                         mainViewModel.goTo("EDIT_PROFILE")
-                                    },
-                                    canBuy = canBuy
+                                    }
                                 )
                             }
                         }
 
-                        "SELL_COMPLETED" -> SellCompletedScreen (
-                            onBackSellingClick = { mainViewModel.goTo("SELL") },
-                            onEditClick = { mainViewModel.goTo("EDIT_PROFILE") }
+                        "SELL_COMPLETED" -> SellCompletedScreen(
+                            onBackClick = { mainViewModel.goBack() },
+                            onBackHomeClick = { mainViewModel.goTo("HOME") }
                         )
-                        "PURCHASE" -> PurchaseScreen(
-                            onBackHomeClick = { mainViewModel.goTo("HOME") },
-                            onEditClick = { mainViewModel.goTo("EDIT_PROFILE") }
-                        )
+
+                        "PURCHASE" -> {
+                            val product = mainViewModel.selectedProduct
+
+                            if (product != null) {
+                                val itemViewModel: ItemViewModel = viewModel(
+                                    key = "listing_${product.id}",
+                                    initializer = { homeViewModel.createItemViewModel(product.id) }
+                                )
+                                val receipt = itemViewModel.purchaseReceipt
+
+                                if (receipt != null) {
+                                    PurchaseScreen(
+                                        product = product,
+                                        purchase = receipt,
+                                        shippingAddressText = profileViewModel.formattedShippingAddress,
+                                        onBackHomeClick = { mainViewModel.goTo("HOME") }
+                                    )
+                                }
+                            }
+                        }
                         "USER_PRODUCTS" -> UserProductsScreen(
                             profileViewModel = profileViewModel,
                             onBackProfileClick = { mainViewModel.goBack() },
