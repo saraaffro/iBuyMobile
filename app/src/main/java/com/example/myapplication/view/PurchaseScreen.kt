@@ -48,6 +48,8 @@ fun PurchaseScreen(
     product: ListingEntity,
     purchase: Purchase,
     shippingAddressText: String,
+    pickupAddress: String? = null,
+    isAddressLoading: Boolean = false,
     onBackHomeClick: () -> Unit
 ) {
     val isPickup = product.deliveryMethod.equals("pickup", ignoreCase = true)
@@ -212,18 +214,40 @@ fun PurchaseScreen(
                         Spacer(modifier = Modifier.height(14.dp))
                         HorizontalDivider(color = IBuyColors.Border)
                         Spacer(modifier = Modifier.height(12.dp))
+
                         Text(
-                            text = "Luogo del ritiro",
+                            text = "Indirizzo di ritiro",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = IBuyColors.TextSecondary
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        PickupMap(
-                            latitude = product.deliveryLatitude,
-                            longitude = product.deliveryLongitude,
-                            markerTitle = product.title
-                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        val pickupAddressText = when {
+                            isAddressLoading -> "Ricerca indirizzo in corso..."
+                            !pickupAddress.isNullOrBlank() -> pickupAddress
+                            else -> String.format(
+                                Locale.ITALY,
+                                "Coordinate: %.5f, %.5f",
+                                product.deliveryLatitude,
+                                product.deliveryLongitude
+                            )
+                        }
+
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = IBuyColors.SageLight
+                        ) {
+                            Text(
+                                text = pickupAddressText,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = IBuyColors.TextPrimary,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
                     }
                 } else {
                     // Spedizione per posta: indirizzo dell'acquirente

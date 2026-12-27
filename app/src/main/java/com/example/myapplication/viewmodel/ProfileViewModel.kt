@@ -10,6 +10,7 @@ import com.example.myapplication.data.remote.ShippingAddress
 import com.example.myapplication.data.remote.UpdateProfileRequest
 import com.example.myapplication.data.remote.UserProfile
 import com.example.myapplication.data.repository.ListingRepository
+import com.example.myapplication.data.repository.LocationRepository
 import com.example.myapplication.data.repository.PurchaseRepository
 import com.example.myapplication.data.repository.UserRepository
 import kotlinx.coroutines.launch
@@ -36,9 +37,10 @@ data class ProfileFormState(
 )
 
 class ProfileViewModel(
-    private val userRepository: UserRepository,
-    private val listingRepository: ListingRepository,
-    private val purchaseRepository: PurchaseRepository
+    val userRepository: UserRepository,
+    val listingRepository: ListingRepository,
+    val purchaseRepository: PurchaseRepository,
+    val locationRepository: LocationRepository
 ) : ViewModel() {
 
     var isLoading by mutableStateOf(true)
@@ -378,7 +380,8 @@ class ProfileViewModel(
         return ItemViewModel(
             listingId = listingId,
             listingRepository = listingRepository,
-            purchaseRepository = purchaseRepository
+            purchaseRepository = purchaseRepository,
+            locationRepository = locationRepository
         )
     }
 }

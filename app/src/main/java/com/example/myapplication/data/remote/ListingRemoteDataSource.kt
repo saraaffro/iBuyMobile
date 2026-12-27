@@ -90,8 +90,10 @@ class ListingRemoteDataSource {
             }
 
             if (response.status.value == 200) {
+                val rawJson = response.bodyAsText()
+                Log.d("LISTINGREMOTEDATASOURCE", "JSON grezzo listing $listingId: $rawJson")
                 val body: Listing = response.body()
-                Log.d("LISTINGREMOTEDATASOURCE", "getListingById OK: id=${body.id}, title=${body.title}, price=${body.price}")
+                Log.d("LISTINGREMOTEDATASOURCE", "Delivery parsata: ${body.delivery}")
                 body
             } else {
                 Log.e("LISTINGREMOTEDATASOURCE", "Errore HTTP getListingById: ${response.status.value}")

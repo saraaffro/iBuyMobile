@@ -13,13 +13,15 @@ import androidx.lifecycle.viewModelScope
 import com.example.myapplication.data.local.ListingEntity
 import com.example.myapplication.data.remote.Purchase
 import com.example.myapplication.data.repository.ListingRepository
+import com.example.myapplication.data.repository.LocationRepository
 import com.example.myapplication.data.repository.PurchaseRepository
 import kotlinx.coroutines.launch
 
 class ItemViewModel(
     private val listingId: Int,
     private val listingRepository: ListingRepository,
-    private val purchaseRepository: PurchaseRepository
+    private val purchaseRepository: PurchaseRepository,
+    private val locationRepository: LocationRepository
 ) : ViewModel() {
 
     var isLoading by mutableStateOf(true)
@@ -37,6 +39,13 @@ class ItemViewModel(
     var purchaseReceipt by mutableStateOf<Purchase?>(null)
         private set
 
+    // Indirizzo testuale per la schermata di conferma acquisto (ritiro a mano)
+    var pickupAddress by mutableStateOf<String?>(null)
+        private set
+
+    var isAddressLoading by mutableStateOf(false)
+        private set
+
     init {
         loadDetail()
     }
@@ -46,6 +55,16 @@ class ItemViewModel(
             isLoading = true
             product = listingRepository.getListingDetail(listingId)
             isLoading = false
+        }
+    }
+
+    fun loadPickupAddress(latitude: Double, longitude: Double) {
+        if (pickupAddress != null || isAddressLoading) return
+
+        viewModelScope.launch {
+            isAddressLoading = true
+            pickupAddress = locationRepository.getAddressFromCoordinates(latitude, longitude)
+            isAddressLoading = false
         }
     }
 
@@ -69,7 +88,7 @@ class ItemViewModel(
             }
         }
     }
-    
+
     fun withdrawProduct(onSuccess: () -> Unit) {
         viewModelScope.launch {
             actionError = null

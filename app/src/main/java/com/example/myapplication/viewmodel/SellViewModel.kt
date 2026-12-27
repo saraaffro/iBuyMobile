@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myapplication.data.remote.CreateListingRequest
 import com.example.myapplication.data.remote.Delivery
+import com.example.myapplication.data.remote.PickupCoordinates
 import com.example.myapplication.data.repository.ListingRepository
 import com.example.myapplication.data.repository.LocationRepository
 import kotlinx.coroutines.launch
@@ -108,19 +109,17 @@ class SellViewModel(
                 if (lat != null && lon != null) {
                     Delivery(
                         method = "pickup",
-                        latitude = lat,
-                        longitude = lon
+                        pickup = PickupCoordinates(
+                            latitude = lat,
+                            longitude = lon
+                        )
                     )
                 } else {
                     error = "Attendi il rilevamento della posizione per il ritiro a mano."
                     return@launch
                 }
             } else {
-                Delivery(
-                    method = "mail",
-                    latitude = null,
-                    longitude = null
-                )
+                Delivery(method = "mail")
             }
 
             val request = CreateListingRequest(

@@ -207,13 +207,14 @@ fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel, home
                             onBackClick = { mainViewModel.goBack() }
                         )
                         "PRODUCT_DETAIL" -> {
-                            val product = mainViewModel.selectedProduct
+                            val selected = mainViewModel.selectedProduct
 
-                            if (product != null) {
+                            if (selected != null) {
                                 val itemViewModel: ItemViewModel = viewModel(
-                                    key = "listing_${product.id}",
-                                    initializer = { homeViewModel.createItemViewModel(product.id) }
+                                    key = "listing_${selected.id}",
+                                    initializer = { homeViewModel.createItemViewModel(selected.id) }
                                 )
+                                val product = itemViewModel.product ?: selected
                                 val isOwnProduct = product.sellerId == profileViewModel.profile?.id
                                 val isSold = product.id in profileViewModel.mySoldIds
 
@@ -251,20 +252,35 @@ fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel, home
                         )
 
                         "PURCHASE" -> {
-                            val product = mainViewModel.selectedProduct
+                            val selected = mainViewModel.selectedProduct
 
-                            if (product != null) {
+                            if (selected != null) {
                                 val itemViewModel: ItemViewModel = viewModel(
-                                    key = "listing_${product.id}",
-                                    initializer = { homeViewModel.createItemViewModel(product.id) }
+                                    key = "listing_${selected.id}",
+                                    initializer = { homeViewModel.createItemViewModel(selected.id) }
                                 )
+                                val product = itemViewModel.product ?: selected
                                 val receipt = itemViewModel.purchaseReceipt
+
+                                LaunchedEffect(product.id) {
+                                    if (product.deliveryMethod.equals("pickup", ignoreCase = true) &&
+                                        product.deliveryLatitude != null &&
+                                        product.deliveryLongitude != null
+                                    ) {
+                                        itemViewModel.loadPickupAddress(
+                                            product.deliveryLatitude,
+                                            product.deliveryLongitude
+                                        )
+                                    }
+                                }
 
                                 if (receipt != null) {
                                     PurchaseScreen(
                                         product = product,
                                         purchase = receipt,
                                         shippingAddressText = profileViewModel.formattedShippingAddress,
+                                        pickupAddress = itemViewModel.pickupAddress,
+                                        isAddressLoading = itemViewModel.isAddressLoading,
                                         onBackHomeClick = { mainViewModel.goTo("HOME") }
                                     )
                                 }

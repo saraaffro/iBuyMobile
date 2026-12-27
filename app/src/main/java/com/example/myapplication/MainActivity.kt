@@ -64,8 +64,8 @@ class MainActivity : ComponentActivity() {
 
         // ViewModel
         val mainViewModel = MainViewModel(userRepository, categoryRepository)
-        val homeViewModel = HomeViewModel(listingRepository, purchaseRepository)
-        val profileViewModel = ProfileViewModel(userRepository, listingRepository, purchaseRepository)
+        val homeViewModel = HomeViewModel(listingRepository, purchaseRepository, locationRepository)
+        val profileViewModel = ProfileViewModel(userRepository, listingRepository, purchaseRepository, locationRepository)
         val sellViewModel = SellViewModel(listingRepository, locationRepository)
 
 

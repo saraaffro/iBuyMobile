@@ -4,10 +4,15 @@ import kotlinx.serialization.Serializable
 
 // coordinate solo per ritiro a mano
 @Serializable
+data class PickupCoordinates(
+    val latitude: Double,
+    val longitude: Double
+)
+
+@Serializable
 data class Delivery(
     val method: String,
-    val latitude: Double? = null,
-    val longitude: Double? = null
+    val pickup: PickupCoordinates? = null
 )
 
 @Serializable

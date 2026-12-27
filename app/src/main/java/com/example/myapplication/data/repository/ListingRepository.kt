@@ -32,8 +32,8 @@ class ListingRepository(
             price = this.price,
             image = this.image,
             deliveryMethod = this.delivery.method,
-            deliveryLatitude = this.delivery.latitude,
-            deliveryLongitude = this.delivery.longitude,
+            deliveryLatitude = this.delivery.pickup?.latitude,
+            deliveryLongitude = this.delivery.pickup?.longitude,
             createdAt = this.createdAt
         )
     }
@@ -70,7 +70,11 @@ class ListingRepository(
     suspend fun getListingDetail(listingId: Int): ListingEntity? {
         // controllo se il prodotto è già in cache su Room
         val cached = listingLocalDataSource.getListing(listingId)
-        if (cached != null) {
+        val isIncompletePickup = cached != null &&
+                cached.deliveryMethod.equals("pickup", ignoreCase = true) &&
+                (cached.deliveryLatitude == null || cached.deliveryLongitude == null)
+
+        if (cached != null && !isIncompletePickup) {
             Log.d("LISTINGREPOSITORY", "CACHE HIT per prodotto id=$listingId (${cached.title})")
             return cached
         }
@@ -80,7 +84,6 @@ class ListingRepository(
         val sid = sessionLocalDataSource.getSessionId() ?: return null
         val remote = listingRemoteDataSource.getListingById(sid, listingId) ?: return null
 
-        // converto in Entity, salvo in Room per le prossime volte e restituisco
         val entity = remote.toEntity()
         listingLocalDataSource.saveListing(entity)
         return entity
