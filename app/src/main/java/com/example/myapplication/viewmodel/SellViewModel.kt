@@ -13,6 +13,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.myapplication.data.remote.CreateListingRequest
 import com.example.myapplication.data.remote.Delivery
 import com.example.myapplication.data.repository.ListingRepository
+import com.example.myapplication.data.repository.LocationRepository
 import kotlinx.coroutines.launch
 
 data class SellFormState(
@@ -25,7 +26,8 @@ data class SellFormState(
 )
 
 class SellViewModel(
-    private val listingRepository: ListingRepository
+    private val listingRepository: ListingRepository,
+    private val locationRepository: LocationRepository
 ) : ViewModel() {
 
     var isPublishing by mutableStateOf(false)
@@ -40,18 +42,41 @@ class SellViewModel(
     private val placeholderImageBase64 =
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
 
-    // coordinate temporanee per il ritiro a mano finché non collego il GPS vero
-    private val defaultLatitude = 45.4642
-    private val defaultLongitude = 9.1900
+    var deliveryLatitude by mutableStateOf<Double?>(null)
+        private set
+
+    var deliveryLongitude by mutableStateOf<Double?>(null)
+        private set
+
+    var isLocationLoading by mutableStateOf(false)
+        private set
+
+    var locationError by mutableStateOf<String?>(null)
+        private set
+
+    // quando diventa true apre il popup di sistema per il permesso GPS
+    var needsLocationPermission by mutableStateOf(false)
+        private set
 
     fun updateForm(updatedForm: SellFormState) {
+        val switchedToPickup =
+            form.deliveryMethod != "pickup" && updatedForm.deliveryMethod == "pickup"
+
         form = updatedForm
         error = null
+
+        // appena l'utente passa a "Ritiro a mano", inizio a rilevare la posizione
+        if (switchedToPickup && deliveryLatitude == null) {
+            requestLocation()
+        }
     }
 
     fun resetForm() {
         form = SellFormState()
         error = null
+        deliveryLatitude = null
+        deliveryLongitude = null
+        locationError = null
     }
 
     fun publishListing(onSuccess: () -> Unit) {
@@ -69,7 +94,7 @@ class SellViewModel(
                 return@launch
             }
 
-           // accetto anche , per prezzo
+            // accetto anche la virgola per il prezzo
             val parsedPrice = form.price.trim().replace(",", ".").toDoubleOrNull()
             if (parsedPrice == null || parsedPrice <= 0.0) {
                 error = "Inserisci un prezzo maggiore di 0."
@@ -78,11 +103,18 @@ class SellViewModel(
 
             // se "pickup" mando anche coordinate; se spedizione restano null
             val delivery = if (form.deliveryMethod == "pickup") {
-                Delivery(
-                    method = "pickup",
-                    latitude = defaultLatitude,
-                    longitude = defaultLongitude
-                )
+                val lat = deliveryLatitude
+                val lon = deliveryLongitude
+                if (lat != null && lon != null) {
+                    Delivery(
+                        method = "pickup",
+                        latitude = lat,
+                        longitude = lon
+                    )
+                } else {
+                    error = "Attendi il rilevamento della posizione per il ritiro a mano."
+                    return@launch
+                }
             } else {
                 Delivery(
                     method = "mail",
@@ -109,6 +141,43 @@ class SellViewModel(
                 onSuccess()
             } else {
                 error = "Errore durante la pubblicazione. Riprova."
+            }
+        }
+    }
+
+    // chiamato quando l'utente sceglie "Ritiro a mano" o preme "Rileva/Aggiorna posizione"
+    fun requestLocation() {
+        if (locationRepository.hasLocationPermission()) {
+            fetchCurrentLocation()
+        } else {
+            needsLocationPermission = true
+        }
+    }
+
+    // chiamato da MyApp appena l'utente risponde al popup di sistema
+    fun onLocationPermissionResult(isGranted: Boolean) {
+        needsLocationPermission = false
+        if (isGranted) {
+            fetchCurrentLocation()
+        } else {
+            locationError = "Permesso di localizzazione negato: necessario per il ritiro a mano."
+        }
+    }
+
+    private fun fetchCurrentLocation() {
+        if (isLocationLoading) return
+        viewModelScope.launch {
+            isLocationLoading = true
+            locationError = null
+
+            val location = locationRepository.getCurrentLocation()
+            isLocationLoading = false
+
+            if (location != null) {
+                deliveryLatitude = location.latitude
+                deliveryLongitude = location.longitude
+            } else {
+                locationError = "Impossibile ottenere la posizione corrente. Controlla che il GPS sia attivo."
             }
         }
     }

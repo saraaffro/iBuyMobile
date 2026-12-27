@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.data.remote.Category
 import com.example.myapplication.ui.theme.IBuyColors
+import com.example.myapplication.view.PickupLocation
 
 @Composable
 fun SellScreen(
@@ -42,6 +43,7 @@ fun SellScreen(
     canSell: Boolean = false,
     categories: List<Category> = emptyList()
 ) {
+
     val form = sellViewModel.form
     val isPublishing = sellViewModel.isPublishing
     val error = sellViewModel.error
@@ -251,80 +253,13 @@ fun SellScreen(
         ) {
             Column {
                 Spacer(modifier = Modifier.height(14.dp))
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = IBuyColors.Surface,
-                    border = BorderStroke(1.dp, IBuyColors.Border)
-                ) {
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Posizione del ritiro",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                color = IBuyColors.TextPrimary
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = IBuyColors.SageLight
-                            ) {
-                                Text(
-                                    text = "GPS attivo",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = IBuyColors.SageDark,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(110.dp)
-                                .background(IBuyColors.SageLight),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.LocationOn,
-                                contentDescription = null,
-                                tint = IBuyColors.SageDark,
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MyLocation,
-                                contentDescription = null,
-                                tint = IBuyColors.SageDark,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = "La tua posizione corrente",
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp,
-                                    color = IBuyColors.TextPrimary
-                                )
-                                Text(
-                                    text = "Le coordinate verranno salvate con l'annuncio",
-                                    fontSize = 12.sp,
-                                    color = IBuyColors.TextSecondary
-                                )
-                            }
-                        }
-                    }
-                }
+                PickupLocation(
+                    latitude = sellViewModel.deliveryLatitude,
+                    longitude = sellViewModel.deliveryLongitude,
+                    isLoading = sellViewModel.isLocationLoading,
+                    error = sellViewModel.locationError,
+                    onRequestLocation = { sellViewModel.requestLocation() }
+                )
             }
         }
 

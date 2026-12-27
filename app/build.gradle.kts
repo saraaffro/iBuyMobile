@@ -64,7 +64,11 @@ dependencies {
     implementation("androidx.room3:room3-runtime:$room_version")
     ksp("androidx.room3:room3-compiler:$room_version")
     implementation("androidx.room3:room3-common:${room_version}")
-
+    // posizione
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+    implementation("com.mapbox.maps:android-ndk27:11.37.1")
+    implementation("com.mapbox.extension:maps-compose-ndk27:11.37.1")
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

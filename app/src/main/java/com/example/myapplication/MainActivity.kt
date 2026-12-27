@@ -15,6 +15,7 @@ import com.example.myapplication.data.remote.TermsRemoteDataSource
 import com.example.myapplication.data.remote.UserRemoteDataSource
 import com.example.myapplication.data.repository.CategoryRepository
 import com.example.myapplication.data.repository.ListingRepository
+import com.example.myapplication.data.repository.LocationRepository
 import com.example.myapplication.data.repository.PurchaseRepository
 import com.example.myapplication.data.repository.UserRepository
 import com.example.myapplication.viewmodel.HomeViewModel
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity() {
             userRemoteDataSource,
             termsRemoteDataSource
         )
+        val locationRepository = LocationRepository(applicationContext)
 
         // categorie
         val categoryRemoteDataSource = CategoryRemoteDataSource()
@@ -64,7 +66,7 @@ class MainActivity : ComponentActivity() {
         val mainViewModel = MainViewModel(userRepository, categoryRepository)
         val homeViewModel = HomeViewModel(listingRepository, purchaseRepository)
         val profileViewModel = ProfileViewModel(userRepository, listingRepository, purchaseRepository)
-        val sellViewModel = SellViewModel(listingRepository)
+        val sellViewModel = SellViewModel(listingRepository, locationRepository)
 
 
 

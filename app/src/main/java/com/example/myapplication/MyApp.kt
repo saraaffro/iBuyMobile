@@ -1,5 +1,7 @@
 package com.example.myapplication
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,6 +43,8 @@ import com.example.myapplication.viewmodel.MainViewModel
 import com.example.myapplication.viewmodel.ProfileViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.viewmodel.ItemViewModel
+import android.Manifest
+
 @Composable
 fun IBuyBottomBar(
     currentPage: String,
@@ -138,6 +142,17 @@ fun MyApp(mainViewModel: MainViewModel, profileViewModel: ProfileViewModel, home
             LaunchedEffect(Unit) {
                 profileViewModel.loadProfile()
                 homeViewModel.loadProducts()
+            }
+            val locationPermissionLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission()
+            ) { isGranted ->
+                sellViewModel.onLocationPermissionResult(isGranted)
+            }
+
+            LaunchedEffect(sellViewModel.needsLocationPermission) {
+                if (sellViewModel.needsLocationPermission) {
+                    locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                }
             }
             val page = mainViewModel.currentPage
             Scaffold(
