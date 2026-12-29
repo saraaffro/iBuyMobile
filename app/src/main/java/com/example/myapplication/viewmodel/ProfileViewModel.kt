@@ -16,8 +16,7 @@ import com.example.myapplication.data.repository.UserRepository
 import kotlinx.coroutines.launch
 
 /*
- tutto ciò che l'utente scrive quando modifica, "brutta copia" di quello che poi appare nel profilo
- inizialmente tutto vuoto
+ tutto ciò che l'utente scrive quando modifica
  */
 data class ProfileFormState(
     val firstName: String = "",
@@ -58,6 +57,12 @@ class ProfileViewModel(
     // brutta copia dei campi mentre l'utente li modifica
     var form by mutableStateOf(ProfileFormState())
         private set
+
+    // form iniziale quando l'utente apre ModifyProfileScreen
+    private var initialForm by mutableStateOf(ProfileFormState())
+
+    val hasChanges: Boolean
+        get() = form != initialForm
 
     // vale "seller" o "buyer" se la finestra di visualizzazione è aperta
     var openedTermsType by mutableStateOf<String?>(null)
@@ -148,7 +153,7 @@ class ProfileViewModel(
     // copia i dati reali di profile dentro form per aggiornare il profilo
     fun prepareForm() {
         val user = profile
-        form = ProfileFormState(
+        val loadedForm = ProfileFormState(
             firstName = user?.firstName.orEmpty(),
             lastName = user?.lastName.orEmpty(),
             phoneNumber = user?.phoneNumber.orEmpty(),
@@ -164,6 +169,8 @@ class ProfileViewModel(
             city = user?.shippingAddress?.city.orEmpty(),
             country = user?.shippingAddress?.country.orEmpty()
         )
+        form = loadedForm
+        initialForm = loadedForm
         error = null
     }
 
@@ -173,8 +180,45 @@ class ProfileViewModel(
     }
 
     fun saveProfile(onSuccess: () -> Unit) {
+        error = null
+
+        val needsPlaceholderPic = profile?.profilePicture.isNullOrBlank()
+
+        // se l'utente non ha modificato nulla non faccio la patch
+        if (!hasChanges && !needsPlaceholderPic) {
+            onSuccess()
+            return
+        }
+
         viewModelScope.launch {
-            error = null
+            val cleanFirstName = form.firstName.trim()
+            val cleanLastName = form.lastName.trim()
+            val firstNameChanged = cleanFirstName != initialForm.firstName.trim()
+            val lastNameChanged = cleanLastName != initialForm.lastName.trim()
+
+            if (firstNameChanged && cleanFirstName.length > 15) {
+                error = "Il nome può contenere al massimo 15 caratteri."
+                return@launch
+            }
+            if (lastNameChanged && cleanLastName.length > 15) {
+                error = "Il cognome può contenere al massimo 15 caratteri."
+                return@launch
+            }
+
+            val cleanPhone = form.phoneNumber.trim()
+            val phoneChanged = cleanPhone != initialForm.phoneNumber.trim()
+
+            val cleanIban = form.payoutIban.trim().uppercase()
+            val ibanChanged = cleanIban != initialForm.payoutIban.trim().uppercase()
+            val validIban = if (ibanChanged && cleanIban.isNotBlank()) {
+                if (!ibanRegex.matches(cleanIban)) {
+                    error = "IBAN non valido: usa 10 caratteri (2 lettere, 2 cifre, 1 lettera, 5 cifre, es. IT00A12345)."
+                    return@launch
+                }
+                cleanIban
+            } else {
+                null
+            }
 
             val hasAnyAddressField = form.street.isNotBlank() ||
                     form.postalCode.isNotBlank() ||
@@ -182,12 +226,18 @@ class ProfileViewModel(
                     form.province.isNotBlank() ||
                     form.country.isNotBlank()
 
-            val shippingAddress = if (hasAnyAddressField) {
+            val addressChanged = form.street.trim() != initialForm.street.trim() ||
+                    form.postalCode.trim() != initialForm.postalCode.trim() ||
+                    form.city.trim() != initialForm.city.trim() ||
+                    form.province.trim() != initialForm.province.trim() ||
+                    form.country.trim() != initialForm.country.trim()
+
+            val shippingAddress = if (hasAnyAddressField && addressChanged) {
                 if (form.street.isBlank() || form.postalCode.isBlank() ||
                     form.city.isBlank() || form.province.isBlank() || form.country.isBlank()
                 ) {
                     error = "Per salvare l'indirizzo compila tutti i campi (via, CAP, provincia, città, stato)."
-                    return@launch // mi fermo qui e non chiamo il server
+                    return@launch
                 }
                 ShippingAddress(
                     street = form.street.trim(),
@@ -197,31 +247,6 @@ class ProfileViewModel(
                     country = form.country.trim()
                 )
             } else {
-                // se non ha scritto nulla
-                null
-            }
-
-            val cleanFirstName = form.firstName.trim()
-            val cleanLastName = form.lastName.trim()
-
-            if (cleanFirstName.length > 15) {
-                error = "Il nome può contenere al massimo 15 caratteri."
-                return@launch
-            }
-            if (cleanLastName.length > 15) {
-                error = "Il cognome può contenere al massimo 15 caratteri."
-                return@launch
-            }
-
-            val cleanIban = form.payoutIban.trim().uppercase()
-            val validIban = if (cleanIban.isNotBlank()) {
-                if (!ibanRegex.matches(cleanIban)) {
-                    error = "IBAN non valido: usa 10 caratteri (2 lettere, 2 cifre, 1 lettera, 5 cifre, es. IT00A12345)."
-                    return@launch
-                }
-                cleanIban
-            } else {
-
                 null
             }
 
@@ -231,13 +256,11 @@ class ProfileViewModel(
                     form.expirationYear.isNotBlank() ||
                     form.securityCode.isNotBlank()
 
-
-            val savedCard = profile?.paymentCard
-            val cardChanged = form.cardNumber.trim() != savedCard?.number.orEmpty() ||
-                    form.cardholderName.trim() != savedCard?.cardholderName.orEmpty() ||
-                    form.expirationMonth.trim() != savedCard?.expirationMonth?.toString().orEmpty() ||
-                    form.expirationYear.trim() != savedCard?.expirationYear?.toString().orEmpty() ||
-                    form.securityCode.trim() != savedCard?.securityCode.orEmpty()
+            val cardChanged = form.cardNumber.trim() != initialForm.cardNumber.trim() ||
+                    form.cardholderName.trim() != initialForm.cardholderName.trim() ||
+                    form.expirationMonth.trim() != initialForm.expirationMonth.trim() ||
+                    form.expirationYear.trim() != initialForm.expirationYear.trim() ||
+                    form.securityCode.trim() != initialForm.securityCode.trim()
 
             val paymentCard = if (hasAnyCardField && cardChanged) {
                 val cleanNumber = form.cardNumber.trim()
@@ -250,24 +273,20 @@ class ProfileViewModel(
                     error = "Il numero della carta deve essere di esattamente 4 cifre."
                     return@launch
                 }
-
                 if (cleanHolder.isBlank()) {
                     error = "Inserisci il nome dell'intestatario della carta."
                     return@launch
                 }
-
                 val month = cleanMonth.toIntOrNull()
                 if (month == null || month !in 1..12) {
                     error = "Inserisci un mese di scadenza valido (da 1 a 12)."
                     return@launch
                 }
-
                 val year = cleanYear.toIntOrNull()
                 if (year == null || cleanYear.length != 4) {
                     error = "Inserisci un anno di scadenza a 4 cifre (es. 2028)."
                     return@launch
                 }
-
                 if (!cvvRegex.matches(cleanCvv)) {
                     error = "Il codice segreto (CVV) deve essere di esattamente 3 cifre."
                     return@launch
@@ -281,32 +300,33 @@ class ProfileViewModel(
                     securityCode = cleanCvv
                 )
             } else {
-
                 null
             }
 
-            /*
-            `.takeIf { it.isNotBlank() }` trasforma una stringa vuota in null,
-            così i campi lasciati vuoti non sovrascrivono nulla sul server
-             */
-        val request = UpdateProfileRequest(
-            firstName = cleanFirstName.takeIf { it.isNotBlank() },
-            lastName = cleanLastName.takeIf { it.isNotBlank() },
-            profilePicture = profile?.profilePicture ?: placeholderProfilePicBase64,
-            phoneNumber = form.phoneNumber.trim().takeIf { it.isNotBlank() },
-            payoutIban = validIban,
-            paymentCard = paymentCard,
-            shippingAddress = shippingAddress
-        )
+            // faccio la patch cono solo i campi modificati
+            val request = UpdateProfileRequest(
+                firstName = cleanFirstName.takeIf { firstNameChanged && it.isNotBlank() },
+                lastName = cleanLastName.takeIf { lastNameChanged && it.isNotBlank() },
+                profilePicture = placeholderProfilePicBase64.takeIf { needsPlaceholderPic },
+                phoneNumber = cleanPhone.takeIf { phoneChanged && it.isNotBlank() },
+                payoutIban = validIban,
+                paymentCard = paymentCard,
+                shippingAddress = shippingAddress
+            )
 
-            // INVIO AL SERVER
+            // se non è cambiato nulla non faccio la patch
+            if (request == UpdateProfileRequest()) {
+                onSuccess()
+                return@launch
+            }
+
             isSaving = true
             val updatedProfile = userRepository.updateMyProfile(request)
             isSaving = false
 
             if (updatedProfile != null) {
                 profile = updatedProfile
-                // torno su ProfileScreen
+                prepareForm()
                 onSuccess()
             } else {
                 error = "Errore durante il salvataggio. Controlla i dati e riprova."
